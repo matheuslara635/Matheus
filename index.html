@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Central das empresas</title>
+<meta name="description" content="Painel central para quem administra várias empresas: empresas, tarefas, receitas e despesas por mês e atalhos.">
+<meta name="theme-color" content="#00463c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1715);--ink:light-dark(#10211d,#eaf3ef);--mut:light-dark(#53655f,#9db3ab);--line:light-dark(#d5deda,#26403a);--deep:light-dark(#00463c,#05302a);--lime:#e6f5c8;--act:light-dark(#00463c,#cfe9a0);--onact:light-dark(#fff,#08211c);--bad:light-dark(#b8301a,#ff9a86);--soft:light-dark(#f1f6f2,#12241f)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.n{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:700;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,46px)}h2{font-size:24px}p{margin:0}
+.w{max-width:1240px;margin:auto;padding-inline:max(4vw,16px)}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.b{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:6px;background:transparent;cursor:pointer;text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:500}
+button.p,.b.p{background:var(--act);color:var(--onact);border-color:var(--act)}
+input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:16px}
+:focus-visible{outline:3px solid #ff6f59;outline-offset:2px}
+.mut{color:var(--mut);font-size:14px}.bad{color:var(--bad);font-weight:600}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}
+section{padding-block:32px 72px}.gap{margin-top:40px}.head{margin-bottom:14px}
+.empty{padding:22px;background:var(--soft);border-radius:8px;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--deep);color:#fff}
+header .w{padding-block:16px 0}
+header b{font:700 18px "Inter Tight",Inter,sans-serif}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:8px}
+nav a{flex:none;color:#fff;text-decoration:none;padding:11px 12px;border-bottom:4px solid transparent;font-weight:500}
+nav a[aria-current]{border-color:var(--lime);color:var(--lime)}
+#aviso{background:#ff6f59;color:#2a0a04;padding-block:10px}
+</style>
+<header><div class="w"><div class="row sp"><b>Central das empresas</b></div>
+<nav aria-label="Seções"><a href="#painel">Painel</a><a href="#tarefas">Tarefas</a><a href="#arquivos">Arquivos</a><a href="#atalhos">Atalhos</a><a href="#dados">Backup</a></nav></div></header>
+<div id="aviso" role="status" hidden><div class="w" id="avisoT"></div></div>
+
+<style>
+.hero{background:var(--deep);color:#fff;padding-block:28px 34px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 24px;margin-top:26px}
+.figs div{border-top:1px solid #ffffff59;padding-top:10px;font-size:14px}
+.figs .n{display:block;font-size:clamp(21px,2.9vw,34px);color:var(--lime);margin-bottom:4px;font-variant-numeric:tabular-nums}
+.hero button{border-color:#ffffff73;color:#fff}.hero .mes{min-width:150px;text-align:center;font-weight:600}
+.e{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.7fr) minmax(0,1.5fr) 90px;gap:4px 24px;padding:15px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;align-items:center}
+.e:hover{background:var(--soft)}.e strong{font:700 19px "Inter Tight",Inter,sans-serif;display:block}
+.bar{height:8px;border-radius:2px;background:var(--act);margin:3px 0}.bar.d{background:#ff6f59}
+.tag{font-size:13px;font-weight:600;padding:2px 8px;border-radius:4px;background:var(--lime);color:#10211d;display:inline-block}
+.tag.a{background:#ff6f59;color:#2a0a04}.tag.x{background:var(--line);color:var(--ink)}
+.t{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
+.t input{width:22px;min-height:22px;height:22px;margin:auto;accent-color:#00705f}
+.t .q{border:0;display:block;text-align:start;width:100%;padding:6px 0;font-weight:400}.t.ok .q span{text-decoration:line-through;color:var(--mut)}
+@media(max-width:700px){.figs{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.e{grid-template-columns:minmax(0,1fr) auto}.e>:nth-child(2),.e>:nth-child(3){grid-column:1/-1}.e>:nth-child(4){grid-row:1;grid-column:2}}
+</style>
+<main>
+<div id="v-painel">
+<div class="hero"><div class="w"><div class="row sp"><h1>Como estão as empresas</h1><div class="row"><button id="mAnt" aria-label="Mês anterior">‹</button><span class="mes" id="mes"></span><button id="mPro" aria-label="Próximo mês">›</button></div></div>
+<div class="figs" id="figs"></div></div></div>
+<section class="w">
+<div class="row sp head"><h2>Empresas</h2><button class="p" data-a="nova-empresa">Nova empresa</button></div>
+<div id="empresas"><p class="empty">Carregando…</p></div>
+<div class="row sp head gap"><h2>Pede sua atenção</h2><button data-a="nova-tarefa">Nova tarefa</button></div>
+<div id="atencao"></div>
+</section></div>
+
+<style>
+.hid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px}
+.nums{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.nums th,.nums td{padding:10px 4px;border-bottom:1px solid var(--line);text-align:right;font-size:15px}.nums :first-child{text-align:left}.nums th{font-size:13px;color:var(--mut);font-weight:500}
+.next{background:var(--lime);color:#10211d;padding:20px 22px;border-radius:8px;margin:22px 0;font-size:18px}.next small{display:block;font-size:14px}
+.note{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}
+@media(max-width:760px){.hid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="w" id="v-empresa" hidden>
+<p style="margin-bottom:14px"><a href="#painel" style="color:inherit">Voltar ao painel</a></p>
+<div id="ficha"></div>
+<div class="hid gap"><div><div class="row sp head"><h2>Tarefas</h2><button data-a="nova-tarefa">Nova tarefa</button></div><div id="eTar"></div></div>
+<div><div class="row sp head"><h2>Receitas e despesas</h2><button data-a="numeros">Lançar mês</button></div><div id="eNum"></div></div></div>
+<h2 class="gap head">Arquivos no Drive</h2><div id="eArq" class="row"></div>
+</section>
+
+<section class="w" id="v-tarefas" hidden>
+<h1>Tarefas</h1>
+<form id="rapida" class="row" style="margin:22px 0 14px"><input id="rapT" aria-label="Nova tarefa" placeholder="Escreva uma tarefa e aperte Enter" style="flex:1 1 260px" required><select id="rapE" aria-label="Empresa" style="flex:0 1 200px"></select><button class="p">Adicionar</button></form>
+<div class="row" style="margin-bottom:18px"><input id="fB" type="search" aria-label="Buscar tarefas" placeholder="Buscar" style="flex:1 1 180px"><select id="fE" aria-label="Filtrar por empresa" style="flex:1 1 160px"></select><select id="fS" aria-label="Filtrar por situação" style="flex:1 1 160px"><option value="a">Em aberto</option><option value="v">Atrasadas</option><option value="f">Concluídas</option></select></div>
+<div id="tarefas"></div></section>
+
+<style>.l{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;border-bottom:1px solid var(--line);align-items:center}.l a{padding:14px 0;color:inherit;text-decoration:none}.l a b{display:block;font-size:17px}.l a:hover b{text-decoration:underline}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}}</style>
+<section class="w" id="v-arquivos" hidden>
+<h1>Arquivos do Drive</h1>
+<p class="mut" style="margin-top:10px">A busca abre o seu Google Drive em outra aba, com a conta que já está conectada no navegador.</p>
+<form id="busca" class="row" style="margin:22px 0"><input id="bq" type="search" aria-label="Buscar no Drive" placeholder="Nome do arquivo ou uma palavra do texto" style="flex:1 1 260px" required><button class="p">Buscar no Drive</button></form>
+<h2 class="head gap">Pastas das empresas</h2>
+<div id="arqs"></div></section>
+
+<section class="w" id="v-atalhos" hidden>
+<div class="row sp"><h1>Atalhos</h1><button class="p" data-a="novo-atalho">Novo atalho</button></div>
+<p class="mut" style="margin:10px 0 20px">Não guarde senhas aqui. Cada sistema abre com o login que já está no seu navegador.</p>
+<div id="atalhos" class="two"></div></section>
+
+<section class="w" id="v-dados" hidden>
+<h1>Backup</h1>
+<p style="margin-top:14px;max-width:62ch">Seus dados ficam guardados <b>só neste navegador, neste aparelho</b>. Nada é enviado para a internet. Para levar os dados para outro aparelho ou não perder nada se limpar o navegador, baixe um backup de vez em quando.</p>
+<div class="row" style="margin-top:22px"><button class="p" id="exp">Baixar backup</button><label class="b" for="imp">Restaurar backup</label><input type="file" id="imp" accept=".json,application/json" hidden></div>
+<p class="mut" id="resumo" style="margin-top:16px"></p>
+</section>
+</main>
+
+<style>
+dialog{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:10px;padding:24px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#00241fb3}
+dialog label{display:block;margin-top:14px;font-size:14px;font-weight:500}dialog label>*{margin-top:5px;font-weight:400}dialog textarea{min-height:90px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#10211d;color:#fff;padding:8px 10px 8px 18px;border-radius:8px;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 24px);z-index:9}#toast button{color:var(--lime);border-color:#ffffff40}
+</style>
+<dialog id="dlg" aria-labelledby="dT"><form id="dF"><h2 id="dT"></h2><div id="dC"></div><p class="bad" id="dE" role="alert" style="margin-top:12px"></p><div class="row sp" style="margin-top:20px"><button type="button" id="dX" class="bad">Excluir</button><span class="row" style="margin-left:auto"><button type="button" id="dN">Cancelar</button><button class="p">Salvar</button></span></div></form></dialog>
+<div id="toast" role="status" hidden><span id="toT"></span><button id="toB">Desfazer</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const D={empresas:new Map(),tarefas:new Map(),numeros:new Map(),atalhos:new Map()};
+let view='painel',emp=null;
+const p2=n=>String(n).padStart(2,'0'),dia=(d=new Date())=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+let mes=dia().slice(0,7);
+const mvMes=k=>{const[a,m]=mes.split('-').map(Number),d=new Date(a,m-1+k,1);mes=d.getFullYear()+'-'+p2(d.getMonth()+1);painel()};
+const nmMes=m=>{const[a,b]=m.split('-').map(Number);const s=new Date(a,b-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});return s[0].toUpperCase()+s.slice(1)};
+const rs=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const num=s=>{s=String(s).replace(/[R$\s]/g,'');if(!s)return 0;s=s.includes(',')?s.replace(/\./g,'').replace(',','.'):/^-?\d{1,3}(\.\d{3})+$/.test(s)?s.replace(/\./g,''):s;return /^-?\d+(\.\d+)?$/.test(s)?+s:NaN};
+const SIT=['Ativa','Em atenção','Em transição','À venda','Encerrada'];
+const all=k=>[...D[k]].map(([id,v])=>({id,...v}));
+const emps=()=>all('empresas').sort((a,b)=>(a.situacao=='Encerrada')-(b.situacao=='Encerrada')||(a.ordem??99)-(b.ordem??99)||String(a.nome).localeCompare(b.nome));
+const nomeE=id=>D.empresas.get(id)?.nome||'Sem empresa';
+const N=(e,m)=>D.numeros.get(e+'_'+m);
+const aviso=t=>{$('aviso').hidden=!t;$('avisoT').textContent=t||''};
+
+/* armazenamento local (neste navegador) */
+const KEY='central-das-empresas-v1';
+const carrega=()=>{try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');for(const c in D)D[c]=new Map(Object.entries(o[c]||{}))}catch(_){aviso('Não foi possível ler os dados salvos neste navegador.')}};
+const pacote=()=>{const o={app:'central-das-empresas',versao:1,salvoEm:new Date().toISOString()};for(const c in D)o[c]=Object.fromEntries(D[c]);return o};
+const persiste=()=>localStorage.setItem(KEY,JSON.stringify(pacote()));
+addEventListener('storage',e=>{if(e.key==KEY){carrega();tudo()}});
+
+/* gravação */
+let tt;const toast=(t,undo)=>{$('toT').textContent=t;$('toB').hidden=!undo;$('toB').onclick=()=>{$('toast').hidden=true;undo()};$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,7000)};
+const grava=async(c,id,v)=>{const old=D[c],m=new Map(old);v?m.set(id,JSON.parse(JSON.stringify(v))):m.delete(id);D[c]=m;try{persiste()}catch(e){D[c]=old;throw e}tudo()};
+const tenta=async f=>{try{await f();return true}catch(e){toast('Não foi possível salvar. O armazenamento do navegador pode estar cheio ou bloqueado.');return false}};
+const novoId=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* tarefas */
+const prazo=t=>{if(!t.prazo)return'';const h=dia(),a=new Date();a.setDate(a.getDate()+1);const d=t.prazo.split('-').reverse().slice(0,2).join('/');
+ if(t.feita)return'prazo '+d;return t.prazo<h?`<span class="bad">atrasada, era ${d}</span>`:t.prazo==h?'<span class="bad">hoje</span>':t.prazo==dia(a)?'amanhã':'até '+d};
+const ord=(a,b)=>(a.prazo||'9').localeCompare(b.prazo||'9')||(b.importante?1:0)-(a.importante?1:0)||(a.criada||0)-(b.criada||0);
+const linhaT=(t,semE)=>`<div class="t ${t.feita?'ok':''}"><input type="checkbox" data-ok="${esc(t.id)}" ${t.feita?'checked':''} aria-label="Concluir ${esc(t.titulo)}"><button class="q" data-t="${esc(t.id)}"><span>${esc(t.titulo)}</span><br><small class="mut">${[semE?'':esc(nomeE(t.empresa)),esc(t.resp),prazo(t)].filter(Boolean).join(' · ')}</small></button>${t.importante&&!t.feita?'<span class="tag">Importante</span>':'<i></i>'}</div>`;
+const lista=(a,vazio,semE)=>a.length?a.map(t=>linhaT(t,semE)).join(''):`<p class="empty">${vazio}</p>`;
+
+/* drive: links que abrem o Google Drive no navegador */
+const buscaDrive=s=>'https://drive.google.com/drive/search?q='+encodeURIComponent(s);
+const linksDrive=e=>(/^https:\/\//.test(e.drive||'')?`<a class="b p" target="_blank" rel="noopener" href="${esc(e.drive)}">Abrir pasta no Drive</a>`:'')+`<a class="b" target="_blank" rel="noopener" href="${esc(buscaDrive(e.nome))}">Buscar “${esc(e.nome)}” no Drive</a>`;
+
+/* telas */
+function painel(){
+ $('mes').textContent=nmMes(mes);
+ const es=emps(),ns=es.map(e=>N(e.id,mes)).filter(Boolean),r=ns.reduce((s,n)=>s+(n.receita||0),0),d=ns.reduce((s,n)=>s+(n.despesa||0),0),ab=all('tarefas').filter(t=>!t.feita),at=ab.filter(t=>t.prazo&&t.prazo<dia()).length;
+ const temN=ns.length>0,tr=x=>temN?rs(x):'–';
+ $('figs').innerHTML=[[tr(r),'receitas do mês'],[tr(d),'despesas do mês'],[tr(r-d),temN?`resultado, com ${ns.length} de ${es.length} empresas lançadas`:'resultado, nada lançado ainda'],[ab.length,at?`tarefas em aberto, ${at} atrasada${at>1?'s':''}`:'tarefas em aberto']].map(f=>`<div><span class="n">${f[0]}</span>${f[1]}</div>`).join('');
+ const mx=Math.max(1,...ns.flatMap(n=>[n.receita||0,n.despesa||0]));
+ $('empresas').innerHTML=es.map(e=>{const n=N(e.id,mes),k=ab.filter(t=>t.empresa==e.id).length;return`<a class="e" href="#empresa-${esc(e.id)}"><span><strong>${esc(e.nome)}</strong><span class="mut">${esc(e.resp||e.ramo||'')}</span></span><span>${e.proximo?esc(e.proximo):`<span class="mut">${esc(e.resp?e.ramo:'')||'Sem próximo passo'}</span>`}</span><span>${n?`<div class="bar" style="width:${Math.max(0,(n.receita||0)/mx*100)}%"></div><div class="bar d" style="width:${Math.max(0,(n.despesa||0)/mx*100)}%"></div><span class="mut">resultado ${rs((n.receita||0)-(n.despesa||0))}</span>`:'<span class="mut">Sem números no mês</span>'}</span><span style="text-align:right"><span class="tag ${e.situacao=='Em atenção'?'a':e.situacao=='Encerrada'?'x':''}">${esc(e.situacao||'Ativa')}</span>${k?`<br><small class="mut">${k} tarefa${k>1?'s':''}</small>`:''}</span></a>`}).join('')||'<p class="empty">Nenhuma empresa cadastrada. Comece por “Nova empresa” ou restaure um backup na aba Backup.</p>';
+ const lim=new Date();lim.setDate(lim.getDate()+3);
+ $('atencao').innerHTML=lista(ab.filter(t=>t.importante||(t.prazo&&t.prazo<=dia(lim))).sort(ord).slice(0,12),'Nada atrasado, importante ou com prazo nos próximos 3 dias.');
+}
+function telaE(){
+ const e=D.empresas.get(emp);if(!e){$('ficha').innerHTML='<p class="empty">Esta empresa não está cadastrada.</p>';$('eTar').innerHTML=$('eNum').innerHTML=$('eArq').innerHTML='';return}
+ $('ficha').innerHTML=`<div class="row sp"><h1>${esc(e.nome)}</h1><button data-a="editar-empresa">Editar</button></div><p class="row" style="margin-top:12px"><span class="tag ${e.situacao=='Em atenção'?'a':e.situacao=='Encerrada'?'x':''}">${esc(e.situacao||'Ativa')}</span><span>${[esc(e.ramo),e.resp?'com '+esc(e.resp):''].filter(Boolean).join(', ')}</span></p><div class="next"><small>Próximo passo</small>${e.proximo?esc(e.proximo):'Ainda não definido. Use “Editar” para escrever.'}</div>${e.notas?`<h3>Anotações</h3><p class="note">${esc(e.notas)}</p>`:''}<div class="row" style="margin-top:16px">${[['Organizze',e.organizze],['Money App',e.money]].filter(l=>/^https:\/\//.test(l[1]||'')).map(l=>`<a class="b" target="_blank" rel="noopener" href="${esc(l[1])}">${l[0]}</a>`).join('')}</div>`;
+ const ts=all('tarefas').filter(t=>t.empresa==emp);$('eTar').innerHTML=lista(ts.filter(t=>!t.feita).sort(ord),'Nenhuma tarefa em aberto.',1);
+ const ns=all('numeros').filter(n=>n.empresa==emp).sort((a,b)=>b.mes.localeCompare(a.mes)).slice(0,12);
+ $('eNum').innerHTML=ns.length?`<table class="nums"><tr><th>Mês</th><th>Receitas</th><th>Despesas</th><th>Resultado</th></tr>${ns.map(n=>`<tr><td><button data-n="${esc(n.mes)}" style="padding:4px 10px">${esc(n.mes.split('-').reverse().join('/'))}</button></td><td>${rs(n.receita||0)}</td><td>${rs(n.despesa||0)}</td><td class="${(n.receita||0)<(n.despesa||0)?'bad':''}">${rs((n.receita||0)-(n.despesa||0))}</td></tr>`).join('')}</table>`:'<p class="empty">Nenhum mês lançado. Copie os totais do Organizze ou do Money App.</p>';
+ $('eArq').innerHTML=linksDrive(e);
+}
+function tarefas(){
+ const b=$('fB').value.toLowerCase(),e=$('fE').value,s=$('fS').value,h=dia();
+ const a=all('tarefas').filter(t=>(s=='f'?t.feita:!t.feita)&&(s!='v'||(t.prazo&&t.prazo<h))&&(!e||t.empresa==e)&&(!b||(t.titulo+' '+(t.resp||'')).toLowerCase().includes(b)));
+ $('tarefas').innerHTML=lista(s=='f'?a.sort((x,y)=>(y.feitaEm||0)-(x.feitaEm||0)).slice(0,100):a.sort(ord),b||e||s!='a'?'Nenhuma tarefa com esse filtro.':'Nenhuma tarefa em aberto.');
+}
+function selects(){for(const[i,v]of[['rapE','Sem empresa'],['fE','Todas as empresas']]){const s=$(i),x=s.value;s.innerHTML=`<option value="">${v}</option>`+emps().map(e=>`<option value="${esc(e.id)}">${esc(e.nome)}</option>`).join('');s.value=x}}
+function atalhos(){$('atalhos').innerHTML=all('atalhos').sort((a,b)=>(a.ordem??99)-(b.ordem??99)).map(l=>`<div class="l"><a target="_blank" rel="noopener" href="${/^https:\/\//.test(l.url)?esc(l.url):'#atalhos'}"><b>${esc(l.nome)}</b><span class="mut">${esc(l.desc)}</span></a><button data-l="${esc(l.id)}" aria-label="Editar ${esc(l.nome)}">Editar</button></div>`).join('')||'<p class="empty">Nenhum atalho ainda.</p>'}
+function arquivos(){$('arqs').innerHTML=emps().map(e=>`<div class="l" style="padding:10px 0"><b>${esc(e.nome)}</b><span class="row">${linksDrive(e)}</span></div>`).join('')||'<p class="empty">Nenhuma empresa cadastrada.</p>'}
+function dados(){const c=k=>D[k].size;$('resumo').textContent=`Neste navegador: ${c('empresas')} empresas, ${c('tarefas')} tarefas, ${c('numeros')} meses lançados e ${c('atalhos')} atalhos.`}
+const tudo=()=>{painel();selects();atalhos();tarefas();arquivos();dados();if(view=='empresa')telaE()};
+
+$('busca').onsubmit=e=>{e.preventDefault();const s=$('bq').value.trim();if(s)open(buscaDrive(s),'_blank','noopener')};
+
+/* backup */
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(pacote(),null,1)],{type:'application/json'}));a.download='central-das-empresas-backup-'+dia()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const o=JSON.parse(await f.text());if(!o||typeof o!='object'||!Object.keys(D).some(c=>o[c]&&typeof o[c]=='object'))throw 0;
+  const n=k=>Object.keys(o[k]||{}).length;
+  if(!confirm(`Restaurar este backup? Ele tem ${n('empresas')} empresas, ${n('tarefas')} tarefas, ${n('numeros')} meses e ${n('atalhos')} atalhos.\n\nOs dados atuais deste navegador serão substituídos.`))return;
+  const antes=pacote();for(const c in D)D[c]=new Map(Object.entries(o[c]&&typeof o[c]=='object'?o[c]:{}));
+  try{persiste()}catch(_){for(const c in D)D[c]=new Map(Object.entries(antes[c]));throw 0}
+  tudo();toast('Backup restaurado.')}catch(_){toast('Este arquivo não é um backup válido da Central das empresas.')}};
+
+/* formulários */
+let salvar,excluir;
+const campo=(id,l,v='',x='')=>`<label>${l}<input id="${id}" value="${esc(v)}" ${x}></label>`;
+const opE=v=>`<label>Empresa<select id="c-emp"><option value="">Sem empresa</option>${emps().map(e=>`<option value="${esc(e.id)}" ${e.id==v?'selected':''}>${esc(e.nome)}</option>`).join('')}</select></label>`;
+function abre(t,html,s,x){$('dT').textContent=t;$('dC').innerHTML=html;$('dE').textContent='';$('dX').hidden=!x;salvar=s;excluir=x;$('dlg').showModal()}
+$('dN').onclick=()=>$('dlg').close();
+$('dF').onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const m=await salvar();if(m)$('dE').textContent=m;else $('dlg').close()}catch(_){$('dE').textContent='Não foi possível salvar. O armazenamento do navegador pode estar cheio ou bloqueado.'}finally{if(b)b.disabled=false}};
+$('dX').onclick=async()=>{if(await tenta(excluir))$('dlg').close()};
+const val=i=>$(i).value.trim(),urlOk=u=>!u||/^https:\/\/\S+$/.test(u);
+const apaga=(c,id,msg)=>async()=>{const v=D[c].get(id);await grava(c,id,null);toast(msg,()=>tenta(()=>grava(c,id,v)))};
+function fEmpresa(id){const e=D.empresas.get(id)||{};
+ abre(id?'Editar empresa':'Nova empresa',campo('c-nome','Nome',e.nome,'required')+campo('c-ramo','Ramo',e.ramo)+campo('c-resp','Responsável',e.resp)+`<label>Situação<select id="c-sit">${SIT.map(s=>`<option ${s==(e.situacao||'Ativa')?'selected':''}>${s}</option>`).join('')}</select></label>`+campo('c-prox','Próximo passo',e.proximo)+`<label>Anotações<textarea id="c-notas">${esc(e.notas)}</textarea></label>`+campo('c-drive','Link da pasta no Drive',e.drive,'placeholder="https://"')+campo('c-org','Link no Organizze',e.organizze,'placeholder="https://"')+campo('c-money','Link no Money App',e.money,'placeholder="https://"'),
+ async()=>{const v={...e,nome:val('c-nome'),ramo:val('c-ramo'),resp:val('c-resp'),situacao:$('c-sit').value,proximo:val('c-prox'),notas:val('c-notas'),drive:val('c-drive'),organizze:val('c-org'),money:val('c-money')};if(!v.nome)return'Escreva o nome da empresa.';if(![v.drive,v.organizze,v.money].every(urlOk))return'Os links precisam começar com https://';await grava('empresas',id||novoId(),v)},
+ id&&(async()=>{await apaga('empresas',id,'Empresa excluída. Tarefas e números foram mantidos.')();location.hash='painel'}))}
+function fTarefa(id){const t=D.tarefas.get(id)||{empresa:view=='empresa'?emp:''};
+ abre(id?'Editar tarefa':'Nova tarefa',campo('c-tit','O que precisa ser feito',t.titulo,'required')+opE(t.empresa)+campo('c-resp','Responsável',t.resp)+campo('c-prazo','Prazo',t.prazo,'type="date"')+`<label>Importância<select id="c-imp"><option value="">Normal</option><option value="1" ${t.importante?'selected':''}>Importante</option></select></label>`,
+ async()=>{const v={criada:Date.now(),feita:false,...t,titulo:val('c-tit'),empresa:$('c-emp').value,resp:val('c-resp'),prazo:$('c-prazo').value,importante:!!$('c-imp').value};if(!v.titulo)return'Escreva a tarefa.';await grava('tarefas',id||novoId(),v)},
+ id&&apaga('tarefas',id,'Tarefa excluída.'))}
+function fNumeros(m){const n=m&&N(emp,m);const f=x=>x==null?'':String(x).replace('.',',');
+ abre((n?'Corrigir ':'Lançar ')+'mês de '+nomeE(emp),`<label>Mês<select id="c-mes" ${n?'disabled':''}>${[...Array(24)].map((_,i)=>{const d=new Date(new Date().getFullYear(),new Date().getMonth()-i,1);return d.getFullYear()+'-'+p2(d.getMonth()+1)}).concat(m||[]).filter((x,i,a)=>a.indexOf(x)==i).map(x=>`<option value="${esc(x)}" ${x==(m||mes)?'selected':''}>${esc(nmMes(x))}</option>`).join('')}</select></label>`+campo('c-rec','Receitas (R$)',f(n?.receita),'inputmode="decimal" placeholder="0,00"')+campo('c-des','Despesas (R$)',f(n?.despesa),'inputmode="decimal" placeholder="0,00"'),
+ async()=>{const k=$('c-mes').value,r=num(val('c-rec')),d=num(val('c-des'));if(isNaN(r)||isNaN(d))return'Use só números, como 12.500,00.';if(!n&&N(emp,k))return'Este mês já foi lançado. Abra-o na lista para corrigir.';await grava('numeros',emp+'_'+k,{empresa:emp,mes:k,receita:r,despesa:d})},
+ n&&apaga('numeros',emp+'_'+m,'Lançamento excluído.'))}
+function fAtalho(id){const l=D.atalhos.get(id)||{};
+ abre(id?'Editar atalho':'Novo atalho',campo('c-nome','Nome',l.nome,'required')+campo('c-url','Endereço',l.url,'required placeholder="https://"')+campo('c-desc','Para que serve',l.desc),
+ async()=>{const v={...l,nome:val('c-nome'),url:val('c-url'),desc:val('c-desc')};if(!v.url||!urlOk(v.url))return'O endereço precisa começar com https://';await grava('atalhos',id||novoId(),v)},id&&apaga('atalhos',id,'Atalho excluído.'))}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-t],[data-n],[data-l]');if(!b)return;const d=b.dataset;
+ if(d.t)fTarefa(d.t);else if(d.n)fNumeros(d.n);else if(d.l)fAtalho(d.l);else({'nova-empresa':()=>fEmpresa(),'editar-empresa':()=>fEmpresa(emp),'nova-tarefa':()=>fTarefa(),numeros:()=>fNumeros(),'novo-atalho':()=>fAtalho()})[d.a]()});
+document.addEventListener('change',async e=>{const id=e.target.dataset?.ok;if(!id)return;const t=D.tarefas.get(id),f=e.target.checked;if(!t)return;
+ if(await tenta(()=>grava('tarefas',id,{...t,feita:f,feitaEm:f?Date.now():null}))){if(f)toast('Tarefa concluída.',()=>tenta(()=>grava('tarefas',id,t)))}else e.target.checked=!f});
+$('rapida').onsubmit=async e=>{e.preventDefault();const t=val('rapT');if(t&&await tenta(()=>grava('tarefas',novoId(),{titulo:t,empresa:$('rapE').value,resp:'',prazo:'',importante:false,feita:false,criada:Date.now()})))$('rapT').value=''};
+$('fB').oninput=$('fE').onchange=$('fS').onchange=tarefas;
+$('mAnt').onclick=()=>mvMes(-1);$('mPro').onclick=()=>mvMes(1);
+
+function rota(){const h=location.hash.slice(1);emp=h.startsWith('empresa-')?decodeURIComponent(h.slice(8)):null;view=emp?'empresa':['tarefas','arquivos','atalhos','dados'].includes(h)?h:'painel';
+ for(const v of['painel','empresa','tarefas','arquivos','atalhos','dados'])$('v-'+v).hidden=v!=view;
+ for(const a of document.querySelectorAll('nav a'))a.hash.slice(1)==(emp?'painel':view)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+ scrollTo(0,0);if(emp)telaE()}
+addEventListener('hashchange',rota);
+let ok=true;try{localStorage.setItem(KEY+'-teste','1');localStorage.removeItem(KEY+'-teste')}catch(_){ok=false}
+if(!ok)aviso('Este navegador não permite guardar dados (modo anônimo ou bloqueio). O que você lançar será perdido ao fechar.');
+navigator.storage?.persist?.();
+carrega();tudo();rota();
+}
+</script></body></html>
