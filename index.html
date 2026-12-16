@@ -32,7 +32,7 @@ nav a[aria-current]{border-color:var(--lime);color:var(--lime)}
 #aviso{background:#ff6f59;color:#2a0a04;padding-block:10px}
 </style>
 <header><div class="w"><div class="row sp"><b>Central das empresas</b></div>
-<nav aria-label="Seções"><a href="#painel">Painel</a><a href="#tarefas">Tarefas</a><a href="#arquivos">Arquivos</a><a href="#atalhos">Atalhos</a><a href="#dados">Backup</a></nav></div></header>
+<nav aria-label="Seções"><a href="#painel">Painel</a><a href="#tarefas">Tarefas</a><a href="#financeiro">Financeiro</a><a href="#arquivos">Arquivos</a><a href="#atalhos">Atalhos</a><a href="#dados">Backup</a></nav></div></header>
 <div id="aviso" role="status" hidden><div class="w" id="avisoT"></div></div>
 
 <style>
@@ -86,6 +86,15 @@ nav a[aria-current]{border-color:var(--lime);color:var(--lime)}
 
 <style>.l{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;border-bottom:1px solid var(--line);align-items:center}.l a{padding:14px 0;color:inherit;text-decoration:none}.l a b{display:block;font-size:17px}.l a:hover b{text-decoration:underline}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}}</style>
+<style>#cFigs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 24px;margin-top:14px}#cFigs div{border-top:1px solid var(--line);padding-top:10px;font-size:14px;color:var(--mut)}#cFigs .n{display:block;font-size:clamp(20px,2.6vw,30px);color:var(--ink);margin-bottom:4px;font-variant-numeric:tabular-nums}#contas .q{overflow-wrap:anywhere}@media(max-width:700px){#cFigs{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}}</style>
+<section class="w" id="v-financeiro" hidden>
+<div class="row sp"><h1>Financeiro</h1><button class="p" data-a="nova-conta">Nova conta fixa</button></div>
+<div class="row sp" style="margin:26px 0 4px"><h2>Contas fixas</h2><div class="row"><button id="cAnt" aria-label="Mês anterior">‹</button><span id="cMes" style="min-width:150px;text-align:center;font-weight:600"></span><button id="cPro" aria-label="Próximo mês">›</button></div></div>
+<div id="cFigs"></div>
+<div class="row" style="margin:22px 0 10px"><input id="cB" type="search" aria-label="Buscar conta" placeholder="Buscar conta" style="flex:1 1 180px"><select id="cG" aria-label="Filtrar por grupo" style="flex:1 1 200px"></select><select id="cS" aria-label="Filtrar por situação" style="flex:1 1 150px"><option value="">Todas</option><option value="a">A pagar</option><option value="v">Vencidas</option><option value="p">Pagas</option></select></div>
+<p class="mut" style="margin-bottom:6px">Marque a caixa quando a conta do mês estiver paga. Cada mês começa com tudo a pagar.</p>
+<div id="contas"></div></section>
+
 <section class="w" id="v-arquivos" hidden>
 <h1>Arquivos do Drive</h1>
 <p class="mut" style="margin-top:10px">A busca abre o seu Google Drive em outra aba, com a conta que já está conectada no navegador.</p>
@@ -117,7 +126,7 @@ dialog label{display:block;margin-top:14px;font-size:14px;font-weight:500}dialog
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const D={empresas:new Map(),tarefas:new Map(),numeros:new Map(),atalhos:new Map(),funcionarios:new Map()};
+const D={empresas:new Map(),tarefas:new Map(),numeros:new Map(),atalhos:new Map(),funcionarios:new Map(),contas:new Map()};
 let view='painel',emp=null;
 const p2=n=>String(n).padStart(2,'0'),dia=(d=new Date())=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 let mes=dia().slice(0,7);
@@ -190,8 +199,8 @@ function tarefas(){
 function selects(){for(const[i,v]of[['rapE','Sem empresa'],['fE','Todas as empresas']]){const s=$(i),x=s.value;s.innerHTML=`<option value="">${v}</option>`+emps().map(e=>`<option value="${esc(e.id)}">${esc(rot(e))}</option>`).join('');s.value=x}for(const[i,v]of[['rapC','Fica comigo'],['fC','Todos os responsáveis']]){const s=$(i),x=s.value;s.innerHTML=opF(x,v);s.value=D.funcionarios.has(x)?x:''}}
 function atalhos(){$('atalhos').innerHTML=all('atalhos').sort((a,b)=>(a.ordem??99)-(b.ordem??99)).map(l=>`<div class="l"><a target="_blank" rel="noopener" href="${/^https:\/\//.test(l.url)?esc(l.url):'#atalhos'}"><b>${esc(l.nome)}</b><span class="mut">${esc(l.desc)}</span></a><button data-l="${esc(l.id)}" aria-label="Editar ${esc(l.nome)}">Editar</button></div>`).join('')||'<p class="empty">Nenhum atalho ainda.</p>'}
 function arquivos(){$('arqs').innerHTML=emps().map(e=>`<div class="l" style="padding:10px 0"><b>${esc(e.nome)}</b><span class="row">${linksDrive(e)}</span></div>`).join('')||'<p class="empty">Nenhuma empresa cadastrada.</p>'}
-function dados(){const c=k=>D[k].size;$('resumo').textContent=`Neste navegador: ${c('empresas')} empresas, ${c('tarefas')} tarefas, ${c('numeros')} meses lançados, ${c('atalhos')} atalhos e ${c('funcionarios')} funcionários.`}
-const tudo=()=>{painel();selects();atalhos();tarefas();arquivos();dados();if(view=='empresa')telaE()};
+function dados(){const c=k=>D[k].size;$('resumo').textContent=`Neste navegador: ${c('empresas')} empresas, ${c('tarefas')} tarefas, ${c('numeros')} meses lançados, ${c('atalhos')} atalhos, ${c('funcionarios')} funcionários e ${c('contas')} contas fixas.`}
+const tudo=()=>{painel();selects();atalhos();tarefas();fin();arquivos();dados();if(view=='empresa')telaE()};
 
 $('busca').onsubmit=e=>{e.preventDefault();const s=$('bq').value.trim();if(s)open(buscaDrive(s),'_blank','noopener')};
 
@@ -206,6 +215,28 @@ $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
   tudo();toast('Backup restaurado.')}catch(_){toast('Este arquivo não é um backup válido da Central das empresas.')}};
 
 /* formulários */
+/* financeiro */
+let cm=dia().slice(0,7);
+const rs2=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const pgC=c=>!!(c.pagas&&c.pagas[cm]);
+const venceu=c=>{const h=dia(),hm=h.slice(0,7);return cm<hm||(cm==hm&&!!c.venc&&+c.venc<+h.slice(8))};
+const mvC=k=>{const[a,m]=cm.split('-').map(Number),d=new Date(a,m-1+k,1);cm=d.getFullYear()+'-'+p2(d.getMonth()+1);fin()};
+function fin(){
+ $('cMes').textContent=nmMes(cm);
+ const gs=[...new Set(all('contas').map(c=>c.grupo).filter(Boolean))].sort();
+ {const s=$('cG'),x=s.value;s.innerHTML='<option value="">Todos os grupos</option>'+gs.map(g=>`<option>${esc(g)}</option>`).join('');s.value=gs.includes(x)?x:''}
+ const b=$('cB').value.toLowerCase(),g=$('cG').value,st=$('cS').value,V=c=>c.valor||0,soma=a=>a.reduce((s,c)=>s+V(c),0);
+ const base=all('contas').filter(c=>!g||c.grupo==g),pagas=base.filter(pgC),venc=base.filter(c=>!pgC(c)&&venceu(c));
+ $('cFigs').innerHTML=[[rs2(soma(base)),`total de ${base.length} contas no mês`],[rs2(soma(pagas)),`pago, ${pagas.length} conta${pagas.length==1?'':'s'}`],[rs2(soma(base)-soma(pagas)),'falta pagar'],[venc.length?`<span class="bad">${rs2(soma(venc))}</span>`:rs2(0),venc.length?`vencido sem pagar, ${venc.length} conta${venc.length>1?'s':''}`:'vencido sem pagar']].map(f=>`<div><span class="n">${f[0]}</span>${f[1]}</div>`).join('');
+ const a=base.filter(c=>(!b||(c.nome+' '+(c.obs||'')+' '+(c.grupo||'')).toLowerCase().includes(b))&&(st!='p'||pgC(c))&&(st!='a'||!pgC(c))&&(st!='v'||(!pgC(c)&&venceu(c)))).sort((x,y)=>(+x.venc||99)-(+y.venc||99)||String(x.nome).localeCompare(y.nome));
+ $('contas').innerHTML=a.map(c=>{const p=pgC(c),v=!p&&venceu(c);return`<div class="t ${p?'ok':''}"><input type="checkbox" data-pg="${esc(c.id)}" ${p?'checked':''} aria-label="Marcar ${esc(c.nome)} como paga"><button class="q" data-c="${esc(c.id)}"><span>${esc(c.nome)}</span><br><small class="mut">${[c.venc?'vence dia '+esc(c.venc):'sem vencimento',c.empresa?esc(nomeE(c.empresa)):'',esc(c.obs)].filter(Boolean).join(' · ')}</small></button><span style="text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:8px"><b>${c.valor!=null&&c.valor!==''?rs2(c.valor):'<span class="mut">sem valor</span>'}</b><br><small class="${v?'bad':'mut'}">${p?'paga':v?'vencida':'a pagar'}</small></span></div>`}).join('')||`<p class="empty">${base.length?'Nenhuma conta com esse filtro.':'Nenhuma conta fixa cadastrada. Use “Nova conta fixa”.'}</p>`;
+}
+function fConta(id){const c=D.contas.get(id)||{};const gs=[...new Set(all('contas').map(x=>x.grupo).filter(Boolean))];
+ abre(id?'Editar conta fixa':'Nova conta fixa',campo('c-nome','Descrição',c.nome,'required')+campo('c-val','Valor (R$)',c.valor==null?'':String(c.valor).replace('.',','),'inputmode="decimal" placeholder="0,00"')+campo('c-ven','Dia do vencimento',c.venc,'type="number" min="1" max="31"')+campo('c-gru','Grupo',c.grupo,'list="c-gl"')+`<datalist id="c-gl">${gs.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>`+opE(c.empresa)+`<label>Observações<textarea id="c-obs">${esc(c.obs)}</textarea></label><p class="mut" style="margin-top:8px">Não guarde senhas aqui.</p>`,
+ async()=>{const r=val('c-val'),v=r?num(r):null,d=val('c-ven');if(r&&isNaN(v))return'Use só números no valor, como 1.250,00.';if(d&&!(+d>=1&&+d<=31))return'O vencimento é um dia entre 1 e 31.';const x={pagas:{},...c,nome:val('c-nome'),valor:v,venc:d?+d:'',grupo:val('c-gru'),empresa:$('c-emp').value,obs:val('c-obs')};if(!x.nome)return'Escreva a descrição.';await grava('contas',id||novoId(),x)},
+ id&&apaga('contas',id,'Conta excluída.'))}
+$('cAnt').onclick=()=>mvC(-1);$('cPro').onclick=()=>mvC(1);$('cB').oninput=$('cG').onchange=$('cS').onchange=fin;
+
 let salvar,excluir;
 const campo=(id,l,v='',x='')=>`<label>${l}<input id="${id}" value="${esc(v)}" ${x}></label>`;
 const opE=v=>`<label>Empresa<select id="c-emp"><option value="">Sem empresa</option>${emps().map(e=>`<option value="${esc(e.id)}" ${e.id==v?'selected':''}>${esc(rot(e))}</option>`).join('')}</select></label>`;
@@ -236,16 +267,16 @@ function fAtalho(id){const l=D.atalhos.get(id)||{};
  abre(id?'Editar atalho':'Novo atalho',campo('c-nome','Nome',l.nome,'required')+campo('c-url','Endereço',l.url,'required placeholder="https://"')+campo('c-desc','Para que serve',l.desc),
  async()=>{const v={...l,nome:val('c-nome'),url:val('c-url'),desc:val('c-desc')};if(!v.url||!urlOk(v.url))return'O endereço precisa começar com https://';await grava('atalhos',id||novoId(),v)},id&&apaga('atalhos',id,'Atalho excluído.'))}
 
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-t],[data-n],[data-l],[data-f]');if(!b)return;const d=b.dataset;
- if(d.f)fFunc(d.f);else if(d.t)fTarefa(d.t);else if(d.n)fNumeros(d.n);else if(d.l)fAtalho(d.l);else({'nova-empresa':()=>fEmpresa(),'editar-empresa':()=>fEmpresa(emp),'nova-tarefa':()=>fTarefa(),numeros:()=>fNumeros(),'novo-atalho':()=>fAtalho(),'novo-func':()=>fFunc()})[d.a]()});
-document.addEventListener('change',async e=>{const id=e.target.dataset?.ok;if(!id)return;const t=D.tarefas.get(id),f=e.target.checked;if(!t)return;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-t],[data-n],[data-l],[data-f],[data-c]');if(!b)return;const d=b.dataset;
+ if(d.c)fConta(d.c);else if(d.f)fFunc(d.f);else if(d.t)fTarefa(d.t);else if(d.n)fNumeros(d.n);else if(d.l)fAtalho(d.l);else({'nova-empresa':()=>fEmpresa(),'editar-empresa':()=>fEmpresa(emp),'nova-tarefa':()=>fTarefa(),numeros:()=>fNumeros(),'novo-atalho':()=>fAtalho(),'novo-func':()=>fFunc(),'nova-conta':()=>fConta()})[d.a]()});
+document.addEventListener('change',async e=>{const pid=e.target.dataset?.pg;if(pid){const c=D.contas.get(pid),on=e.target.checked;if(!c)return;const pagas={...(c.pagas||{})};if(on)pagas[cm]=true;else delete pagas[cm];if(!await tenta(()=>grava('contas',pid,{...c,pagas})))e.target.checked=!on;return}const id=e.target.dataset?.ok;if(!id)return;const t=D.tarefas.get(id),f=e.target.checked;if(!t)return;
  if(await tenta(()=>grava('tarefas',id,{...t,feita:f,feitaEm:f?Date.now():null}))){if(f)toast('Tarefa concluída.',()=>tenta(()=>grava('tarefas',id,t)))}else e.target.checked=!f});
 $('rapida').onsubmit=async e=>{e.preventDefault();const t=val('rapT');if(t&&await tenta(()=>grava('tarefas',novoId(),{titulo:t,empresa:$('rapE').value||D.funcionarios.get($('rapC').value)?.empresa||'',colab:$('rapC').value,delegadaEm:$('rapC').value?Date.now():null,resp:'',prazo:'',importante:false,feita:false,criada:Date.now()}))){$('rapT').value='';$('rapC').value=''}};
 $('fB').oninput=$('fE').onchange=$('fC').onchange=$('fS').onchange=tarefas;$('vDel').onclick=()=>{$('fS').value=$('fS').value=='d'?'a':'d';tarefas()};
 $('mAnt').onclick=()=>mvMes(-1);$('mPro').onclick=()=>mvMes(1);
 
-function rota(){const h=location.hash.slice(1);emp=h.startsWith('empresa-')?decodeURIComponent(h.slice(8)):null;view=emp?'empresa':['tarefas','arquivos','atalhos','dados'].includes(h)?h:'painel';
- for(const v of['painel','empresa','tarefas','arquivos','atalhos','dados'])$('v-'+v).hidden=v!=view;
+function rota(){const h=location.hash.slice(1);emp=h.startsWith('empresa-')?decodeURIComponent(h.slice(8)):null;view=emp?'empresa':['tarefas','financeiro','arquivos','atalhos','dados'].includes(h)?h:'painel';
+ for(const v of['painel','empresa','tarefas','financeiro','arquivos','atalhos','dados'])$('v-'+v).hidden=v!=view;
  for(const a of document.querySelectorAll('nav a'))a.hash.slice(1)==(emp?'painel':view)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
  scrollTo(0,0);if(emp)telaE()}
 addEventListener('hashchange',rota);
