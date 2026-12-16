@@ -50,6 +50,7 @@ nav a[aria-current]{border-color:var(--lime);color:var(--lime)}
 .t input{width:22px;min-height:22px;height:22px;margin:auto;accent-color:#00705f}
 .t .q{border:0;display:block;text-align:start;width:100%;padding:6px 0;font-weight:400}.t.ok .q span{text-decoration:line-through;color:var(--mut)}
 @media(max-width:700px){.figs{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.e{grid-template-columns:minmax(0,1fr) auto}.e>:nth-child(2),.e>:nth-child(3){grid-column:1/-1}.e>:nth-child(4){grid-row:1;grid-column:2}}
+.dt{display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:12px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}.dt.hj{background:var(--soft);padding-inline:10px;border-radius:6px}@media(max-width:700px){.dt{grid-template-columns:1fr auto}.dt>:nth-child(2){grid-column:1/-1;grid-row:2}}
 </style>
 <main>
 <div id="v-painel">
@@ -60,6 +61,8 @@ nav a[aria-current]{border-color:var(--lime);color:var(--lime)}
 <div id="empresas"><p class="empty">Carregando…</p></div>
 <div class="row sp head gap"><h2>Pede sua atenção</h2><button data-a="nova-tarefa">Nova tarefa</button></div>
 <div id="atencao"></div>
+<div class="row sp head gap"><h2>Próximas datas <span class="mut">30 dias</span></h2><button id="notif">Ativar notificações</button></div>
+<div id="datas"></div>
 </section></div>
 
 <style>
@@ -207,7 +210,7 @@ function selects(){for(const[i,v]of[['rapE','Sem empresa'],['fE','Todas as empre
 function atalhos(){$('atalhos').innerHTML=all('atalhos').sort((a,b)=>(a.ordem??99)-(b.ordem??99)).map(l=>`<div class="l"><a target="_blank" rel="noopener" href="${/^https:\/\//.test(l.url)?esc(l.url):'#atalhos'}"><b>${esc(l.nome)}</b><span class="mut">${esc(l.desc)}</span></a><button data-l="${esc(l.id)}" aria-label="Editar ${esc(l.nome)}">Editar</button></div>`).join('')||'<p class="empty">Nenhum atalho ainda.</p>'}
 function arquivos(){$('arqs').innerHTML=emps().map(e=>`<div class="l" style="padding:10px 0"><b>${esc(e.nome)}</b><span class="row">${linksDrive(e)}</span></div>`).join('')||'<p class="empty">Nenhuma empresa cadastrada.</p>'}
 function dados(){const c=k=>D[k].size;$('resumo').textContent=`Neste navegador: ${c('empresas')} empresas, ${c('tarefas')} tarefas, ${c('numeros')} meses lançados, ${c('atalhos')} atalhos, ${c('funcionarios')} funcionários e ${c('contas')} contas fixas.`}
-const tudo=()=>{painel();selects();atalhos();tarefas();fin();rh();arquivos();dados();if(view=='empresa')telaE()};
+const tudo=()=>{painel();selects();atalhos();tarefas();fin();rh();datas();arquivos();dados();if(view=='empresa')telaE()};
 
 $('busca').onsubmit=e=>{e.preventDefault();const s=$('bq').value.trim();if(s)open(buscaDrive(s),'_blank','noopener')};
 
@@ -222,6 +225,32 @@ $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
   tudo();toast('Backup restaurado.')}catch(_){toast('Este arquivo não é um backup válido da Central das empresas.')}};
 
 /* formulários */
+/* datas e notificações */
+const pascoa=a=>{const b=a%19,c=Math.floor(a/100),d=a%100,e=Math.floor(c/4),f=c%4,g=Math.floor((c+8)/25),h=Math.floor((c-g+1)/3),i=(19*b+c-e-h+15)%30,k=Math.floor(d/4),l=d%4,m=(32+2*f+2*k-i-l)%7,n=Math.floor((b+11*i+22*m)/451),x=i+m-7*n+114;return new Date(a,Math.floor(x/31)-1,x%31+1)};
+const nSem=(a,m,n,wd)=>{const d=new Date(a,m-1,1);d.setDate(1+(wd-d.getDay()+7)%7+7*(n-1));return d},mais=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+function datasAno(a){const P=pascoa(a),L=[],f=(d,nome,tipo,k)=>L.push({d:typeof d=='string'?new Date(a,+d.slice(3,5)-1,+d.slice(0,2)):d,nome,tipo,k});
+ [['01/01','Confraternização Universal'],['21/04','Tiradentes'],['01/05','Dia do Trabalho'],['07/09','Independência do Brasil'],['12/10','Nossa Senhora Aparecida e Dia das Crianças'],['02/11','Finados'],['15/11','Proclamação da República'],['20/11','Dia da Consciência Negra'],['25/12','Natal']].forEach(x=>f(x[0],x[1],'Feriado nacional','f'));
+ f(mais(P,-2),'Sexta-feira Santa','Feriado nacional','f');f(mais(P,-48),'Carnaval (segunda)','Ponto facultativo','f');f(mais(P,-47),'Carnaval (terça)','Ponto facultativo','f');f(mais(P,-46),'Quarta-feira de Cinzas','Ponto facultativo até 14h','f');f(mais(P,60),'Corpus Christi','Feriado em Cuiabá','f');
+ f('08/04','Aniversário de Cuiabá','Feriado em Cuiabá','f');f('24/05','Nossa Senhora Auxiliadora','Feriado em Goiânia','f');f('24/10','Aniversário de Goiânia','Feriado em Goiânia','f');
+ [['08/03','Dia Internacional da Mulher'],['15/03','Dia do Consumidor'],['12/06','Dia dos Namorados'],['09/09','Dia do Administrador'],['15/09','Dia do Cliente'],['30/09','Dia da Secretária'],['30/10','Dia do Comerciário'],['24/12','Véspera de Natal'],['31/12','Véspera de Ano-novo']].forEach(x=>f(x[0],x[1],'Data comemorativa','c'));
+ f(P,'Páscoa','Data comemorativa','c');f(nSem(a,5,2,0),'Dia das Mães','Data comemorativa','c');f(nSem(a,8,2,0),'Dia dos Pais','Data comemorativa','c');f(mais(nSem(a,11,4,4),1),'Black Friday','Data comemorativa','c');
+ for(const p of all('funcionarios')){const m=/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/.exec(String(p.nascimento||'').trim());if(!m)continue;const id=m[3]?a-m[3]:0;f(new Date(a,m[2]-1,+m[1]),'Aniversário de '+String(p.nome).split(' ')[0]+(id>0?` (${id} anos)`:''),`${p.nome} · ${nomeE(p.empresa)||'sem empresa'}`,'a')}
+ return L}
+function proximas(n=30){const h=new Date();h.setHours(0,0,0,0);const fim=mais(h,n);return[...datasAno(h.getFullYear()),...datasAno(h.getFullYear()+1)].filter(x=>x.d>=h&&x.d<=fim).sort((p,q)=>p.d-q.d||p.k.localeCompare(q.k))}
+const nPref=()=>{try{return localStorage.getItem('central-notif')=='1'}catch(_){return false}},nSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
+const quando=d=>{const h=new Date();h.setHours(0,0,0,0);const n=Math.round((d-h)/864e5);return n==0?'Hoje':n==1?'Amanhã':d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}).replace('.','')};
+function notifica(forca){if(!('Notification' in window)||Notification.permission!='granted'||!nPref())return;const hj=dia();let ult='';try{ult=localStorage.getItem('central-notif-dia')||''}catch(_){}if(!forca&&ult==hj)return;
+ const l=proximas(1);nSet('central-notif-dia',hj);if(!l.length&&!forca)return;
+ try{new Notification('Central das empresas',{body:l.length?l.map(x=>`${quando(x.d)}: ${x.nome}`).join('\n'):'Notificações ativadas. Nada para hoje nem amanhã.',tag:'central-'+hj})}catch(_){}}
+function datas(){const l=proximas(30);
+ $('datas').innerHTML=l.map(x=>`<div class="dt${quando(x.d)=='Hoje'?' hj':''}"><strong>${esc(quando(x.d))}</strong><span>${esc(x.nome)}<br><small class="mut">${esc(x.tipo)}</small></span><span class="tag ${x.k=='a'?'':x.k=='f'?'a':'x'}">${x.k=='a'?'Aniversário':x.k=='f'?'Feriado':'Comemorativa'}</span></div>`).join('')||'<p class="empty">Nenhuma data nos próximos 30 dias.</p>';
+ const on='Notification' in window&&Notification.permission=='granted'&&nPref();$('notif').textContent=on?'Notificações ativas ✓':'Ativar notificações';$('notif').setAttribute('aria-pressed',on);notifica()}
+$('notif').onclick=async()=>{if(!('Notification' in window))return aviso('Este navegador não permite notificações. Abra pelo Chrome ou Edge.');
+ if(Notification.permission=='granted'&&nPref()){nSet('central-notif','0');return datas()}
+ let p=Notification.permission;if(p=='default')try{p=await Notification.requestPermission()}catch(_){p='denied'}
+ if(p!='granted')return aviso('As notificações estão bloqueadas. Libere nas configurações do site (cadeado ao lado do endereço) e tente de novo.');
+ nSet('central-notif','1');notifica(true);datas()};
+setInterval(()=>{if(document.visibilityState=='visible')datas();else notifica()},36e5);
 /* rh */
 function rh(){
  const fs=all('funcionarios'),es=emps(),regs=[...new Set(fs.map(f=>f.regime).filter(Boolean))].sort();
@@ -232,7 +261,7 @@ function rh(){
  $('rFigs').innerHTML=[[fs.length,'funcionários cadastrados'],[new Set(fs.map(f=>f.empresa).filter(x=>D.empresas.has(x))).size,'empresas com equipe'],[teste,'em teste ou experiência'],[sem,'sem telefone nem e-mail']].map(f=>`<div><span class="n">${f[0]}</span>${f[1]}</div>`).join('');
  const a=fs.filter(f=>(!e||f.empresa==e)&&(!r||f.regime==r)&&(!b||[f.nome,f.cargo,f.telefone,f.email].join(' ').toLowerCase().includes(b)));
  const gr=es.map(x=>[x,a.filter(f=>f.empresa==x.id)]).filter(g=>g[1].length),orf=a.filter(f=>!D.empresas.has(f.empresa));if(orf.length)gr.push([{nome:'Sem empresa'},orf]);
- $('rh').innerHTML=gr.map(([x,l],i)=>`<div class="row sp head" style="margin-top:${i?36:8}px"><h2>${esc(x.nome)}</h2><span class="mut">${sub(x)?'dentro da '+esc(nomeE(x.mae))+' · ':''}${l.length} funcionário${l.length>1?'s':''}</span></div>`+l.sort((p,q)=>String(p.nome).localeCompare(q.nome)).map(f=>{const k=ab.filter(t=>t.colab==f.id).length;return`<div class="t" style="grid-template-columns:minmax(0,1fr) auto"><button class="q" data-f="${esc(f.id)}"><span>${esc(f.nome)}</span><br><small class="mut">${[esc(f.cargo),esc(f.telefone),esc(f.email),f.inicio?'desde '+esc(f.inicio):''].filter(Boolean).join(' · ')}</small></button><span style="text-align:right;padding-left:8px">${f.regime?`<span class="tag x">${esc(f.regime)}</span>`:''}${k?`<br><small class="mut">${k} tarefa${k>1?'s':''} em aberto</small>`:''}</span></div>`}).join('')).join('')||`<p class="empty">${fs.length?'Nenhum funcionário com esse filtro.':'Nenhum funcionário cadastrado.'}</p>`;
+ $('rh').innerHTML=gr.map(([x,l],i)=>`<div class="row sp head" style="margin-top:${i?36:8}px"><h2>${esc(x.nome)}</h2><span class="mut">${sub(x)?'dentro da '+esc(nomeE(x.mae))+' · ':''}${l.length} funcionário${l.length>1?'s':''}</span></div>`+l.sort((p,q)=>String(p.nome).localeCompare(q.nome)).map(f=>{const k=ab.filter(t=>t.colab==f.id).length;return`<div class="t" style="grid-template-columns:minmax(0,1fr) auto"><button class="q" data-f="${esc(f.id)}"><span>${esc(f.nome)}</span><br><small class="mut">${[esc(f.cargo),esc(f.telefone),esc(f.email),f.inicio?'desde '+esc(f.inicio):'',f.nascimento?'aniversário '+esc(String(f.nascimento).slice(0,5)):''].filter(Boolean).join(' · ')}</small></button><span style="text-align:right;padding-left:8px">${f.regime?`<span class="tag x">${esc(f.regime)}</span>`:''}${k?`<br><small class="mut">${k} tarefa${k>1?'s':''} em aberto</small>`:''}</span></div>`}).join('')).join('')||`<p class="empty">${fs.length?'Nenhum funcionário com esse filtro.':'Nenhum funcionário cadastrado.'}</p>`;
 }
 $('rB').oninput=$('rE').onchange=$('rR').onchange=rh;
 /* financeiro */
@@ -280,8 +309,8 @@ function fNumeros(m){const n=m&&N(emp,m);const f=x=>x==null?'':String(x).replace
  async()=>{const k=$('c-mes').value,r=val('c-rec')?num(val('c-rec')):null,d=num(val('c-des'));if(isNaN(r)||isNaN(d))return'Use só números, como 12.500,00.';if(!n&&N(emp,k))return'Este mês já foi lançado. Abra-o na lista para corrigir.';await grava('numeros',emp+'_'+k,{empresa:emp,mes:k,receita:r,despesa:d})},
  n&&apaga('numeros',emp+'_'+m,'Lançamento excluído.'))}
 function fFunc(id){const f=D.funcionarios.get(id)||{empresa:view=='empresa'?emp:view=='rh'?$('rE').value:''};
- abre(id?'Editar funcionário':'Novo funcionário',campo('c-nome','Nome',f.nome,'required')+opE(f.empresa)+campo('c-cargo','Cargo',f.cargo)+campo('c-tel','Telefone',f.telefone,'type="tel"')+campo('c-mail','E-mail',f.email)+campo('c-reg','Regime',f.regime,'placeholder="Contrato, registrado, teste…"')+campo('c-ini','Início',f.inicio,'placeholder="dd/mm/aaaa"'),
- async()=>{const v={...f,nome:val('c-nome'),empresa:$('c-emp').value,cargo:val('c-cargo'),telefone:val('c-tel'),email:val('c-mail'),regime:val('c-reg'),inicio:val('c-ini')};if(!v.nome)return'Escreva o nome.';await grava('funcionarios',id||novoId(),v)},
+ abre(id?'Editar funcionário':'Novo funcionário',campo('c-nome','Nome',f.nome,'required')+opE(f.empresa)+campo('c-cargo','Cargo',f.cargo)+campo('c-tel','Telefone',f.telefone,'type="tel"')+campo('c-mail','E-mail',f.email)+campo('c-reg','Regime',f.regime,'placeholder="Contrato, registrado, teste…"')+campo('c-ini','Início',f.inicio,'placeholder="dd/mm/aaaa"')+campo('c-nasc','Aniversário',f.nascimento,'placeholder="dd/mm ou dd/mm/aaaa"'),
+ async()=>{const v={...f,nome:val('c-nome'),empresa:$('c-emp').value,cargo:val('c-cargo'),telefone:val('c-tel'),email:val('c-mail'),regime:val('c-reg'),inicio:val('c-ini'),nascimento:val('c-nasc')};if(!v.nome)return'Escreva o nome.';if(v.nascimento&&!/^\d{1,2}\/\d{1,2}(\/\d{4})?$/.test(v.nascimento))return'Aniversário no formato dd/mm ou dd/mm/aaaa.';await grava('funcionarios',id||novoId(),v)},
  id&&apaga('funcionarios',id,'Funcionário excluído.'))}
 function fAtalho(id){const l=D.atalhos.get(id)||{};
  abre(id?'Editar atalho':'Novo atalho',campo('c-nome','Nome',l.nome,'required')+campo('c-url','Endereço',l.url,'required placeholder="https://"')+campo('c-desc','Para que serve',l.desc),
