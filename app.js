@@ -86,7 +86,7 @@ const norm = r => {
     const l = arr(q.awards || [q.award]).slice(0, 20).map(w => ({ xp: n(w.xp), c: n(w.c), a: at(w.a), sk: sk(w.sk) }));
     return l.length && dt(q.last) ? { last: q.last, awards: l } : { last: '', awards: [] };
   };
-  o.quests = arr(r.quests).map(q => ({ id: id(q.id), t: s(q.t), a: at(q.a), xp: n(q.xp, 5, 500), type: ['daily', 'weekly', 'once'].includes(q.type) ? q.type : 'daily', days: Array.isArray(q.days) ? q.days.filter(d => Number.isInteger(d) && d >= 0 && d < 7) : [], sk: sk(q.sk), p: n(q.p, 0, 99), rep: n(q.rep, 1, 20), ...done(q) }));
+  o.quests = arr(r.quests).map(q => ({ id: id(q.id), t: s(q.t), a: at(q.a), xp: n(q.xp, 5, 500), type: ['daily', 'weekly', 'monthly', 'once'].includes(q.type) ? q.type : 'daily', days: Array.isArray(q.days) ? q.days.filter(d => Number.isInteger(d) && d >= 0 && d < 7) : [], sk: sk(q.sk), p: n(q.p, 0, 99), rep: n(q.rep, 1, 20), ...done(q) }));
   o.goals = arr(r.goals).map(b => ({ id: id(b.id), t: s(b.t), a: at(b.a), xp: n(b.xp, 50, 2000), won: dt(b.won), steps: arr(b.steps).map(x => ({ t: s(x.t), d: !!x.d })) }));
   /* A loja saiu do app; moedas, recompensas e resgates continuam guardados. */
   o.rewards = arr(r.rewards).map(x => ({ id: id(x.id), t: s(x.t), c: n(x.c, 1, 1e6) }));
@@ -180,7 +180,8 @@ const lvl = () => level(S.xp, 500, 100), attr = id => S.attrs.find(a => a.id ===
 const rank = n => RANKS.findLast(r => n >= r[1]);
 const coinsOf = xp => Math.round(xp / 5);
 const due = (q, k) => q.type === 'daily' && q.days.includes(parse(k).getDay());
-const count = q => q.last && (q.type === 'once' || (q.type === 'daily' ? q.last === key() : monday(q.last) === monday(key()))) ? q.awards.length : 0;
+const SAME = { daily: d => d === key(), weekly: d => monday(d) === monday(key()), monthly: d => d.slice(0, 7) === key().slice(0, 7), once: () => true };
+const count = q => q.last && SAME[q.type](q.last) ? q.awards.length : 0;
 const times = q => q.type === 'daily' ? q.rep || 1 : 1;
 const isDone = q => count(q) >= times(q);
 /* Prioridade 1 vem primeiro; sem número (0) vai para o fim; empate mantém a ordem de criação. */
@@ -281,7 +282,7 @@ const beast = i => {
 /* ---------- Telas ---------- */
 const act = (a, v = '') => `data-a="${a}" data-v="${esc(v)}"`;
 const more = (a, v, t) => `<button class="ic" ${act(a, v)} aria-label="Editar ${esc(t)}">${ico('edit')}</button>`;
-const when = q => (times(q) > 1 ? `${times(q)}x por dia · ` : '') + ( q.type === 'weekly' ? 'Semanal' : q.type === 'once' ? 'Única' : q.days.length === 7 ? 'Todos os dias' : q.days.map(d => DAYN[d].slice(0, 3)).join(', '));
+const when = q => (times(q) > 1 ? `${times(q)}x por dia · ` : '') + ( q.type === 'weekly' ? 'Semanal' : q.type === 'monthly' ? 'Mensal' : q.type === 'once' ? 'Única' : q.days.length === 7 ? 'Todos os dias' : q.days.map(d => DAYN[d].slice(0, 3)).join(', '));
 const quest = (q, full) => {
   const c = count(q), n = times(q), part = c > 0 && c < n;
   return `<li><button class="chk" role="checkbox" aria-checked="${part ? 'mixed' : c >= n}" ${act('toggle', q.id)}><span class="o"${part ? ` style="background:conic-gradient(var(--aura) ${c / n * 100}%,transparent 0)"` : ''}>${part ? `<b class="num">${c}</b>` : ico('ok')}</span>${prio(q)}<span class="t"><b>${esc(q.t)}</b>${n > 1 ? `<small>${Math.min(c, n)} de ${n} vezes hoje</small>` : ''}${full ? `<small>${[attr(q.a)?.t, skill(q.sk)?.t, when(q)].filter(Boolean).map(esc).join(' · ')}</small>` : ''}</span><span class="p">+${q.xp} XP</span></button>${part ? `<button class="ic" ${act('less', q.id)} aria-label="Tirar uma vez de ${esc(q.t)}">${ico('menos')}</button>` : ''}${more('quest', q.id, q.t)}</li>`;
@@ -307,7 +308,7 @@ ${w.length ? `<section class="sec"><div class="h"><h2>Outras missões</h2></div>
     return top('Missões', `<button class="btn" ${act('quest')}>Nova missão</button>`) + `<div class="two"><section><h2>Diárias</h2>${(() => {
       const on = by('daily').filter(q => due(q, key())), off = by('daily').filter(q => !due(q, key()));
       return list(on, true, 'Nenhuma missão diária para hoje.') + (off.length ? `<p class="soft sec">Não são para hoje</p><ul class="list">${off.map(q => `<li><span class="chk">${prio(q)}<span class="t"><b>${esc(q.t)}</b><small>${[attr(q.a)?.t, when(q)].filter(Boolean).map(esc).join(' · ')}</small></span><span class="p">+${q.xp} XP</span></span>${more('quest', q.id, q.t)}</li>`).join('')}</ul>` : '');
-    })()}</section><div><section><h2>Semanais</h2>${list(by('weekly'), true, 'Nenhuma missão semanal.')}</section><section class="sec"><h2>Únicas</h2>${list(by('once'), true, 'Tarefas que acontecem uma vez só, como fechar um contrato.')}</section></div></div>`;
+    })()}</section><div><section><h2>Semanais</h2>${list(by('weekly'), true, 'Nenhuma missão semanal.')}</section><section class="sec"><h2>Mensais</h2>${list(by('monthly'), true, 'O que você faz uma vez por mês, como revisar as metas.')}</section><section class="sec"><h2>Únicas</h2>${list(by('once'), true, 'Tarefas que acontecem uma vez só, como fechar um contrato.')}</section></div></div>`;
   },
   chefes() {
     const c = (b, i) => { const d = b.steps.filter(s => s.d).length, n = b.steps.length, hp = Math.round((n - d) / n * 100) || 0; return `<article class="boss ${b.won ? 'w' : ''}">${beast(i)}<div class="b"><div class="row"><h3>${esc(b.t)}</h3>${more('goal', b.id, b.t)}</div>
@@ -358,7 +359,7 @@ const nums = (n, l, v, a, b) => text(n, l, v, `type="number" inputmode="numeric"
 const FORMS = {
   quest(id) {
     const o = S.quests.find(q => q.id === id), h = skill(id), q = o || { t: h ? `${h.a === 'inteligencia' ? 'Estudar' : 'Treinar'} ${h.t}`.slice(0, 120) : '', a: h ? h.a : attr(id) ? id : S.attrs[0]?.id || '', xp: 50, type: 'daily', days: [0, 1, 2, 3, 4, 5, 6], sk: h ? h.id : '' };
-    return { h: o ? 'Editar missão' : 'Nova missão', del: o && 'Excluir', body: text('t', 'O que você vai fazer', q.t) + `<div class="pair">${pick('a', 'Atributo', attrOpts(), q.a)}${nums('xp', 'XP (5 a 500)', q.xp, 5, 500)}</div>` + pick('sk', 'Habilidade treinada', [['', 'Nenhuma'], ...S.skills.map(h => [h.id, esc(h.t)])], q.sk) + `<div class="pair">${pick('type', 'Repetição', [['daily', 'Diária'], ['weekly', 'Semanal'], ['once', 'Única']], q.type)}${nums('p', 'Prioridade (1 a 99)', q.p || '', 1, 99).replace(' required', ' placeholder="Sem número"')}</div>` + `<div id="dw"><p class="soft" style="margin-top:14px">Dias da semana</p><div class="days">${DAYS.map((d, i) => `<label><input type="checkbox" id="f-d${i}" name="days" value="${i}" aria-label="${DAYN[i]}" ${q.days.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div>${nums('rep', 'Vezes por dia (cada vez dá o XP da missão)', q.rep || 1, 1, 20)}</div>`,
+    return { h: o ? 'Editar missão' : 'Nova missão', del: o && 'Excluir', body: text('t', 'O que você vai fazer', q.t) + `<div class="pair">${pick('a', 'Atributo', attrOpts(), q.a)}${nums('xp', 'XP (5 a 500)', q.xp, 5, 500)}</div>` + pick('sk', 'Habilidade treinada', [['', 'Nenhuma'], ...S.skills.map(h => [h.id, esc(h.t)])], q.sk) + `<div class="pair">${pick('type', 'Repetição', [['daily', 'Diária'], ['weekly', 'Semanal'], ['monthly', 'Mensal'], ['once', 'Única']], q.type)}${nums('p', 'Prioridade (1 a 99)', q.p || '', 1, 99).replace(' required', ' placeholder="Sem número"')}</div>` + `<div id="dw"><p class="soft" style="margin-top:14px">Dias da semana</p><div class="days">${DAYS.map((d, i) => `<label><input type="checkbox" id="f-d${i}" name="days" value="${i}" aria-label="${DAYN[i]}" ${q.days.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div>${nums('rep', 'Vezes por dia (cada vez dá o XP da missão)', q.rep || 1, 1, 20)}</div>`,
       save(f) {
         const days = f.getAll('days').map(Number), type = f.get('type');
         if (type === 'daily' && !days.length) return 'Escolha pelo menos um dia da semana.';
