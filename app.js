@@ -40,8 +40,7 @@ const cents = s => {
   else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
   return /^-?\d+(\.\d{0,2})?$/.test(s) ? Math.round(s * 100) : NaN;
 };
-const brl = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const money = c => S.hide ? 'R$ ••••••' : brl(c);
+const num = (n, d = 2) => n.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const STEP_XP = 20, BONUS = 50;
 
 const GRADES = [[1, 'Novato'], [3, 'Praticante'], [5, 'Especialista'], [10, 'Mestre'], [20, 'Lenda']];
@@ -156,7 +155,12 @@ const goldStart = async () => {
   if (!mcp) return goldFail();
   mcp.watchTool(...ask(), ev => ev.type === 'data' ? goldRead(ev.result) : goldFail(ev.error), { refetchInterval: 600000 });
 };
-const goldCard = () => !CFG && !G ? '' : `<div class="gold">${ico('coin')}<div><small>Gold</small><b class="num">${G ? money(G.v) : gbusy ? 'Lendo planilha' : 'Sem valor'}</b><small>${esc(gmsg || (gbusy ? 'Atualizando' : G?.d ? `Planilha lida em ${G.d}` : ''))}</small></div>${mcp ? `<button class="ic" ${act('gold')} aria-label="Atualizar Gold">${ico('volta')}</button>` : ''}<button class="ic" ${act('hide')} aria-pressed="${S.hide}" aria-label="Ocultar valor">${ico('olho')}</button></div>`;
+const goldCard = () => {
+  if (!CFG && !G) return '';
+  const goal = CFG?.goal, pc = goal && G ? G.v / goal : 0, show = G && !S.hide;
+  const val = !G ? (gbusy ? 'Lendo planilha' : 'Sem valor') : S.hide ? '••••••' : num(G.v / 100);
+  return `<div class="gold"><div class="row">${ico('coin')}<div><small>Gold</small><p><b class="num">${val}</b>${goal ? ` <span class="num">/ ${num(goal, 0)}</span>` : ''}</p></div>${mcp ? `<button class="ic" ${act('gold')} aria-label="Atualizar Gold">${ico('volta')}</button>` : ''}<button class="ic" ${act('hide')} aria-pressed="${S.hide}" aria-label="Ocultar valor">${ico('olho')}</button></div>${goal ? `<div class="bar"><i style="width:${show ? Math.min(100, Math.max(0, pc)) : 0}%"></i></div>` : ''}<div class="row"><small>${goal && show ? `<b>${num(pc)}%</b> da meta` : ''}</small><small>${esc(gmsg || (gbusy ? 'Atualizando' : G?.d ? `Lido em ${G.d}` : ''))}</small></div></div>`;
+};
 
 /* ---------- Regras ---------- */
 const level = (xp, base, inc) => { let n = 1, need = base; while (xp >= need) { xp -= need; n++; need += inc; } return { n, cur: xp, need, pc: xp / need * 100 }; };
@@ -271,7 +275,7 @@ const SCREENS = {
     const l = lvl(), r = rank(l.n), t = today(), d = t.filter(isDone).length, w = byPrio(S.quests.filter(q => q.type !== 'daily' && !isDone(q))), st = streak();
     return `<div class="hero">${gate()}<div class="who"><div><h1>${esc(S.name)}</h1><p class="cls">${S.cls ? `Classe: ${esc(S.cls)}<br>` : ''}Rank ${r[0]}, ${r[3]}</p></div><div class="lv"><small>Nível</small><b class="num">${p2(l.n)}</b></div></div></div>
 <div class="two"><div><div class="xp"><div><span class="soft">Experiência</span><span class="num">${l.cur} / ${l.need} XP</span></div><div class="bar" role="progressbar" aria-label="Experiência" aria-valuenow="${Math.round(l.pc)}"><i style="width:${l.pc}%"></i></div></div>
-<div class="stats"><div><b class="num">${st} ${st === 1 ? 'dia' : 'dias'}</b><small>de sequência</small></div><div><b class="num">${S.coins}</b><small>moedas</small></div><div><b class="num">${S.bosses}</b><small>chefes vencidos</small></div></div>
+<div class="stats"><div><b class="num">${st} ${st === 1 ? 'dia' : 'dias'}</b><small>de sequência</small></div><div><b class="num">${S.bosses}</b><small>chefes vencidos</small></div></div>
 ${goldCard()}
 <section class="sec"><div class="h"><h2>Atributos</h2></div><div class="attrs">${Object.entries(ATTR).map(([a, n]) => { const x = alvl(a); return `<button ${act('attr', a)}><span class="n">${ico(a)}${n}</span><b class="num">Nv. ${p2(x.n)}</b><div class="bar s"><i style="width:${x.pc}%"></i></div></button>`; }).join('')}</div></section>
 <section class="sec"><div class="h"><h2>Habilidades</h2><button class="btn g" ${act('skill')}>Nova</button></div>${S.skills.length ? `<ul class="list skills">${S.skills.map(h => { const x = slvl(h); return `<li><button ${act('skill', h.id)}>${ico(h.a)}<span class="t"><span class="row"><b>${esc(h.t)}</b><span class="num">Nv. ${p2(x.n)}</span></span><span class="row"><small>${grade(x.n)}</small><small>${x.cur} / ${x.need} XP</small></span><span class="bar s"><i style="width:${x.pc}%"></i></span></span></button></li>`; }).join('')}</ul>` : '<p class="empty">Crie uma habilidade que você quer dominar.</p>'}</section></div>

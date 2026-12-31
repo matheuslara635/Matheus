@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sistema de evolução</title>
-<meta name="claude:search" content="Aplicativo de RPG da vida real em português: a pessoa cumpre missões diárias, semanais e únicas, ganha XP e moedas, sobe de nível e de rank, evolui seis atributos e habilidades próprias, derrota chefes (metas grandes) e troca moedas por recompensas. O Gold mostra um total lido de uma planilha do Google conectada. Visual de janela de sistema de jogo, azul-escuro com brilho azul. Também conhecido como rastreador de hábitos gamificado, life RPG, habit tracker.">
+<meta name="claude:search" content="Aplicativo de RPG da vida real em português: a pessoa cumpre missões diárias, semanais e únicas, ganha XP e moedas, sobe de nível e de rank, evolui seis atributos e habilidades próprias, derrota chefes (metas grandes) e troca moedas por recompensas. O Gold mostra um total lido de uma planilha do Google conectada e quanto falta para a meta. Visual de janela de sistema de jogo, azul-escuro com brilho azul. Também conhecido como rastreador de hábitos gamificado, life RPG, habit tracker.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070c18">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -55,11 +55,12 @@ main>header.top{padding:calc(28px + env(safe-area-inset-top,0px)) 0 20px;display
 
 .skills button{flex:1;display:flex;align-items:center;gap:14px;text-align:left;padding:11px 0}
 .skills svg{color:var(--blue)}.skills .t{flex:1}.skills .t>*{line-height:1.45}.skills b{font-weight:500;overflow-wrap:anywhere}.skills .num{color:var(--pale);white-space:nowrap}.skills .bar{display:block}
-.gold{display:flex;align-items:center;gap:12px;margin-top:18px;padding:12px 6px 12px 16px;border-radius:14px;background:linear-gradient(100deg,#3a2f12,#1d1c22);color:#ffe08a}
-.gold>svg{width:36px;height:36px}.gold div{flex:1}
-.gold b{display:block;font-size:clamp(21px,6vw,26px);line-height:1.25}
-.gold small{display:block;color:#d9c795;line-height:1.35}
-.gold .ic{color:#ffe08a;width:40px}.gold [aria-pressed=true]{opacity:.5}
+.gold{position:relative;margin-top:18px;padding:12px 16px 13px;border-radius:14px;background:linear-gradient(100deg,#3a2f12,#1d1c22);color:#ffe08a}
+.gold svg{width:36px;height:36px}.gold .ic svg{width:24px;height:24px}.gold .row>div{flex:1}
+.gold p{line-height:1.25;margin-top:6px}.gold p b{font-size:clamp(19px,6.2vw,26px);white-space:nowrap}.gold p span{font-size:clamp(14px,4.2vw,17px);color:#d9c795;white-space:nowrap}
+.gold small{color:#d9c795;line-height:1.35}.gold small b{color:#ffe08a;font-size:16px}
+.gold .bar{margin:10px 0 8px;background:#4a3d1c}.gold .bar i{background:linear-gradient(90deg,#e0a82e,#ffe08a)}
+.gold .ic{color:#ffe08a;position:absolute;top:2px;right:6px}.gold .ic+.ic{right:6px}.gold .ic:has(+.ic){right:52px}.gold [aria-pressed=true]{opacity:.5}
 
 .attrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .attrs button{background:var(--card);border-radius:14px;padding:13px 14px;text-align:left}
