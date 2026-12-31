@@ -12,3 +12,4 @@ HTML, CSS e JavaScript puros, sem etapa de build.
 - O progresso fica no navegador do aparelho. Em Perfil há backup e restauração.
 - O Gold soma os saldos das contas, digitados à mão. É separado das moedas da Loja.
 - Habilidades são criadas pela pessoa e ganham XP das missões ligadas a elas.
+- Missões podem ter prioridade de 1 a 99: a 1 aparece primeiro e as sem número ficam no fim.

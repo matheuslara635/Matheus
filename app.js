@@ -77,7 +77,7 @@ const norm = r => {
     if (!o.skills.some(h => /^jiu/i.test(h.t))) o.skills.unshift(...skills0());
   }
   const sk = x => o.skills.some(h => h.id === x) ? x : '';
-  o.quests = arr(r.quests).map(q => ({ id: id(q.id), t: s(q.t), a: at(q.a), xp: n(q.xp, 5, 500), type: ['daily', 'weekly', 'once'].includes(q.type) ? q.type : 'daily', days: Array.isArray(q.days) ? q.days.filter(d => Number.isInteger(d) && d >= 0 && d < 7) : [], sk: sk(q.sk), last: q.award ? dt(q.last) : '', award: q.award && dt(q.last) ? { xp: n(q.award.xp), c: n(q.award.c), a: at(q.award.a), sk: sk(q.award.sk) } : null }));
+  o.quests = arr(r.quests).map(q => ({ id: id(q.id), t: s(q.t), a: at(q.a), xp: n(q.xp, 5, 500), type: ['daily', 'weekly', 'once'].includes(q.type) ? q.type : 'daily', days: Array.isArray(q.days) ? q.days.filter(d => Number.isInteger(d) && d >= 0 && d < 7) : [], sk: sk(q.sk), p: n(q.p, 0, 99), last: q.award ? dt(q.last) : '', award: q.award && dt(q.last) ? { xp: n(q.award.xp), c: n(q.award.c), a: at(q.award.a), sk: sk(q.award.sk) } : null }));
   o.goals = arr(r.goals).map(b => ({ id: id(b.id), t: s(b.t), a: at(b.a), xp: n(b.xp, 50, 2000), won: dt(b.won), steps: arr(b.steps).map(x => ({ t: s(x.t), d: !!x.d })) }));
   o.rewards = arr(r.rewards).map(x => ({ id: id(x.id), t: s(x.t), c: n(x.c, 1, 1e6) }));
   o.bought = arr(r.bought).slice(0, 30).map(x => ({ t: s(x.t), c: n(x.c), d: dt(x.d) || key() }));
@@ -129,7 +129,10 @@ const rank = n => RANKS.findLast(r => n >= r[1]);
 const coinsOf = xp => Math.round(xp / 5);
 const due = (q, k) => q.type === 'daily' && q.days.includes(parse(k).getDay());
 const isDone = q => !!q.last && (q.type === 'once' || (q.type === 'daily' ? q.last === key() : monday(q.last) === monday(key())));
-const today = () => S.quests.filter(q => due(q, key()));
+/* Prioridade 1 vem primeiro; sem número (0) vai para o fim; empate mantém a ordem de criação. */
+const byPrio = a => [...a].sort((x, y) => (x.p || 100) - (y.p || 100));
+const prio = q => q.p ? `<span class="pr num" aria-label="Prioridade ${q.p}">${q.p}</span>` : '';
+const today = () => byPrio(S.quests.filter(q => due(q, key())));
 const day = k => S.log[k] ||= { n: 0, g: 0, xp: 0, b: 0 };
 const hit = l => l && l.g > 0 && l.n * 2 >= l.g;
 const streak = () => {
@@ -223,13 +226,13 @@ const act = (a, v = '') => `data-a="${a}" data-v="${esc(v)}"`;
 const more = (a, v, t) => `<button class="ic" ${act(a, v)} aria-label="Editar ${esc(t)}">${ico('edit')}</button>`;
 const coin = n => `<span class="coin">${ico('coin')}<span class="num">${n}</span></span>`;
 const when = q => q.type === 'weekly' ? 'Semanal' : q.type === 'once' ? 'Única' : q.days.length === 7 ? 'Todos os dias' : q.days.map(d => DAYN[d].slice(0, 3)).join(', ');
-const quest = (q, full) => `<li><button class="chk" role="checkbox" aria-checked="${isDone(q)}" ${act('toggle', q.id)}><span class="o">${ico('ok')}</span><span class="t"><b>${esc(q.t)}</b>${full ? `<small>${[ATTR[q.a], skill(q.sk)?.t, when(q)].filter(Boolean).map(esc).join(' · ')}</small>` : ''}</span><span class="p">+${q.xp} XP</span></button>${full ? more('quest', q.id, q.t) : ''}</li>`;
+const quest = (q, full) => `<li><button class="chk" role="checkbox" aria-checked="${isDone(q)}" ${act('toggle', q.id)}><span class="o">${ico('ok')}</span>${prio(q)}<span class="t"><b>${esc(q.t)}</b>${full ? `<small>${[ATTR[q.a], skill(q.sk)?.t, when(q)].filter(Boolean).map(esc).join(' · ')}</small>` : ''}</span><span class="p">+${q.xp} XP</span></button>${more('quest', q.id, q.t)}</li>`;
 const list = (a, full, none) => a.length ? `<ul class="list">${a.map(q => quest(q, full)).join('')}</ul>` : `<p class="empty">${none}</p>`;
 const top = (t, r = '') => `<header class="top"><h1>${t}</h1>${r}</header>`;
 
 const SCREENS = {
   status() {
-    const l = lvl(), r = rank(l.n), t = today(), d = t.filter(isDone).length, w = S.quests.filter(q => q.type !== 'daily' && !isDone(q)), st = streak();
+    const l = lvl(), r = rank(l.n), t = today(), d = t.filter(isDone).length, w = byPrio(S.quests.filter(q => q.type !== 'daily' && !isDone(q))), st = streak();
     return `<div class="hero">${gate()}<div class="who"><div><h1>${esc(S.name)}</h1><p class="cls">${S.cls ? `Classe: ${esc(S.cls)}<br>` : ''}Rank ${r[0]}, ${r[3]}</p></div><div class="lv"><small>Nível</small><b class="num">${p2(l.n)}</b></div></div></div>
 <div class="two"><div><div class="xp"><div><span class="soft">Experiência</span><span class="num">${l.cur} / ${l.need} XP</span></div><div class="bar" role="progressbar" aria-label="Experiência" aria-valuenow="${Math.round(l.pc)}"><i style="width:${l.pc}%"></i></div></div>
 <div class="stats"><div><b class="num">${st} ${st === 1 ? 'dia' : 'dias'}</b><small>de sequência</small></div><div><b class="num">${S.coins}</b><small>moedas</small></div><div><b class="num">${S.bosses}</b><small>chefes vencidos</small></div></div>
@@ -247,10 +250,10 @@ ${w.length ? `<section class="sec"><div class="h"><h2>Outras missões</h2></div>
 <p class="soft" style="margin-top:14px">Os saldos são digitados por você e não mudam sozinhos. Nunca informe senha ou número da conta aqui. As moedas da Loja são separadas do Gold.</p></section>`;
   },
   missoes() {
-    const by = t => S.quests.filter(q => q.type === t);
+    const by = t => byPrio(S.quests.filter(q => q.type === t));
     return top('Missões', `<button class="btn" ${act('quest')}>Nova missão</button>`) + `<div class="two"><section><h2>Diárias</h2>${(() => {
       const on = by('daily').filter(q => due(q, key())), off = by('daily').filter(q => !due(q, key()));
-      return list(on, true, 'Nenhuma missão diária para hoje.') + (off.length ? `<p class="soft sec">Não são para hoje</p><ul class="list">${off.map(q => `<li><span class="chk"><span class="t"><b>${esc(q.t)}</b><small>${ATTR[q.a]} · ${when(q)}</small></span><span class="p">+${q.xp} XP</span></span>${more('quest', q.id, q.t)}</li>`).join('')}</ul>` : '');
+      return list(on, true, 'Nenhuma missão diária para hoje.') + (off.length ? `<p class="soft sec">Não são para hoje</p><ul class="list">${off.map(q => `<li><span class="chk">${prio(q)}<span class="t"><b>${esc(q.t)}</b><small>${ATTR[q.a]} · ${when(q)}</small></span><span class="p">+${q.xp} XP</span></span>${more('quest', q.id, q.t)}</li>`).join('')}</ul>` : '');
     })()}</section><div><section><h2>Semanais</h2>${list(by('weekly'), true, 'Nenhuma missão semanal.')}</section><section class="sec"><h2>Únicas</h2>${list(by('once'), true, 'Tarefas que acontecem uma vez só, como fechar um contrato.')}</section></div></div>`;
   },
   chefes() {
@@ -291,11 +294,11 @@ const nums = (n, l, v, a, b) => text(n, l, v, `type="number" inputmode="numeric"
 const FORMS = {
   quest(id) {
     const o = S.quests.find(q => q.id === id), h = skill(id), q = o || { t: h ? `Treinar ${h.t}`.slice(0, 120) : '', a: h ? h.a : Object.hasOwn(ATTR, id) ? id : 'forca', xp: 50, type: 'daily', days: [0, 1, 2, 3, 4, 5, 6], sk: h ? h.id : '' };
-    return { h: o ? 'Editar missão' : 'Nova missão', del: o && 'Excluir', body: text('t', 'O que você vai fazer', q.t) + `<div class="pair">${pick('a', 'Atributo', Object.entries(ATTR), q.a)}${nums('xp', 'XP (5 a 500)', q.xp, 5, 500)}</div>` + pick('sk', 'Habilidade treinada', [['', 'Nenhuma'], ...S.skills.map(h => [h.id, esc(h.t)])], q.sk) + pick('type', 'Repetição', [['daily', 'Diária'], ['weekly', 'Uma vez por semana'], ['once', 'Única']], q.type) + `<div id="dw"><p class="soft" style="margin-top:14px">Dias da semana</p><div class="days">${DAYS.map((d, i) => `<label><input type="checkbox" id="f-d${i}" name="days" value="${i}" aria-label="${DAYN[i]}" ${q.days.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div></div>`,
+    return { h: o ? 'Editar missão' : 'Nova missão', del: o && 'Excluir', body: text('t', 'O que você vai fazer', q.t) + `<div class="pair">${pick('a', 'Atributo', Object.entries(ATTR), q.a)}${nums('xp', 'XP (5 a 500)', q.xp, 5, 500)}</div>` + pick('sk', 'Habilidade treinada', [['', 'Nenhuma'], ...S.skills.map(h => [h.id, esc(h.t)])], q.sk) + `<div class="pair">${pick('type', 'Repetição', [['daily', 'Diária'], ['weekly', 'Semanal'], ['once', 'Única']], q.type)}${nums('p', 'Prioridade (1 a 99)', q.p || '', 1, 99).replace(' required', ' placeholder="Sem número"')}</div>` + `<div id="dw"><p class="soft" style="margin-top:14px">Dias da semana</p><div class="days">${DAYS.map((d, i) => `<label><input type="checkbox" id="f-d${i}" name="days" value="${i}" aria-label="${DAYN[i]}" ${q.days.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div></div>`,
       save(f) {
         const days = f.getAll('days').map(Number), type = f.get('type');
         if (type === 'daily' && !days.length) return 'Escolha pelo menos um dia da semana.';
-        const n = { t: f.get('t').trim(), a: f.get('a'), xp: +f.get('xp'), type, days, sk: f.get('sk') };
+        const n = { t: f.get('t').trim(), a: f.get('a'), xp: +f.get('xp'), type, days, sk: f.get('sk'), p: +f.get('p') || 0 };
         change(o ? 'Missão atualizada' : 'Missão criada', () => { const x = S.quests.find(q => q.id === id); x ? Object.assign(x, n) : S.quests.push({ id: uid(), last: '', award: null, ...n }); });
       }, rm: () => change('Missão excluída', () => { S.quests = S.quests.filter(q => q.id !== id); }) };
   },
