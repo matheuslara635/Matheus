@@ -46,18 +46,16 @@ const STEP_XP = 20, BONUS = 50;
 
 const GRADES = [[1, 'Novato'], [3, 'Praticante'], [5, 'Especialista'], [10, 'Mestre'], [20, 'Lenda']];
 const grade = n => GRADES.findLast(g => n >= g[0])[1];
-const SKILLS = [['h1', 'Musculação', 'forca', 'q1'], ['h2', 'Aprendizado', 'inteligencia', 'q2'], ['h3', 'Leitura', 'inteligencia', 'q3'], ['h4', 'Gestão', 'lideranca', 'q4'], ['h5', 'Comunicação', 'relacionamentos', 'q5'], ['h6', 'Meditação', 'espiritualidade', 'q6'], ['h7', 'Planejamento', 'disciplina', 'q7']];
-const skills0 = () => SKILLS.map(([id, t, a]) => ({ id, t, a, xp: 0 }));
-const skill0 = q => SKILLS.find(h => h[3] === q)?.[0] || '';
+const skills0 = () => [{ id: 'jj', t: 'Jiu-jitsu', a: 'forca', xp: 0 }];
 
 const seed = () => ({
-  v: 1, at: 0, since: key(), name: 'Matheus', cls: 'Empresário', xp: 0, coins: 0, done: 0, bosses: 0, best: 0,
+  v: 2, at: 0, since: key(), name: 'Matheus', cls: 'Empresário', xp: 0, coins: 0, done: 0, bosses: 0, best: 0,
   attr: Object.fromEntries(Object.keys(ATTR).map(a => [a, 0])),
   quests: [
     ['q1', 'Treinar musculação', 'forca', 50], ['q2', 'Estudar por 30 minutos', 'inteligencia', 40], ['q3', 'Ler 10 páginas', 'inteligencia', 30],
     ['q4', 'Concluir uma meta empresarial', 'lideranca', 100], ['q5', 'Tempo de qualidade com a família', 'relacionamentos', 50], ['q6', 'Meditar ou orar', 'espiritualidade', 30]
-  ].map(([id, t, a, xp]) => ({ id, t, a, xp, type: 'daily', days: [0, 1, 2, 3, 4, 5, 6], sk: skill0(id), last: '', award: null }))
-    .concat({ id: 'q7', t: 'Planejar a próxima semana', a: 'disciplina', xp: 80, type: 'weekly', days: [], sk: 'h7', last: '', award: null }),
+  ].map(([id, t, a, xp]) => ({ id, t, a, xp, type: 'daily', days: [0, 1, 2, 3, 4, 5, 6], sk: '', last: '', award: null }))
+    .concat({ id: 'q7', t: 'Planejar a próxima semana', a: 'disciplina', xp: 80, type: 'weekly', days: [], sk: '', last: '', award: null }),
   goals: [{ id: 'b1', t: 'Tirar do papel um projeto parado', a: 'disciplina', xp: 300, won: '', steps: [['Escolher qual projeto', 0], ['Definir o resultado e o prazo', 0], ['Fazer a primeira entrega', 0], ['Concluir e apresentar', 0]].map(([t, d]) => ({ t, d: !!d })) }],
   rewards: [{ id: 'r1', t: 'Um episódio da série favorita', c: 40 }, { id: 'r2', t: 'Refeição livre', c: 120 }, { id: 'r3', t: 'Comprar algo que eu quero', c: 600 }],
   skills: skills0(), bought: [], log: {}, ach: {}, accounts: [], hide: false
@@ -70,13 +68,16 @@ const norm = r => {
   const s = (x, l = 120) => String(x ?? '').slice(0, l), dt = x => /^\d{4}-\d\d-\d\d$/.test(x) ? x : '';
   const at = a => Object.hasOwn(ATTR, a) ? a : 'disciplina', arr = x => Array.isArray(x) ? x.filter(o => o && typeof o === 'object') : [];
   const id = x => /^[\w-]{1,40}$/.test(x) ? x : uid();
-  const o = { v: 1, at: n(r.at, 0, 1e15), since: dt(r.since) || key(), name: s(r.name, 30) || 'Jogador', cls: s(r.cls, 30), xp: n(r.xp), coins: n(r.coins, -1e9), done: n(r.done), bosses: n(r.bosses), best: n(r.best), attr: {}, log: {}, ach: {} };
+  const o = { v: 2, at: n(r.at, 0, 1e15), since: dt(r.since) || key(), name: s(r.name, 30) || 'Jogador', cls: s(r.cls, 30), xp: n(r.xp), coins: n(r.coins, -1e9), done: n(r.done), bosses: n(r.bosses), best: n(r.best), attr: {}, log: {}, ach: {} };
   for (const a in ATTR) o.attr[a] = n(r.attr?.[a]);
-  /* Dados de antes das habilidades: entram as iniciais, já ligadas às missões padrão. */
-  const old = !Array.isArray(r.skills);
-  o.skills = old ? skills0() : r.skills.filter(h => h && typeof h === 'object').map(h => ({ id: id(h.id), t: s(h.t, 60), a: at(h.a), xp: n(h.xp) }));
+  o.skills = arr(r.skills).map(h => ({ id: id(h.id), t: s(h.t, 60), a: at(h.a), xp: n(h.xp) }));
+  /* Versão 1: saem as sete habilidades iniciais e entra o jiu-jitsu; as criadas pela pessoa ficam. */
+  if (!(r.v >= 2)) {
+    o.skills = o.skills.filter(h => !/^h[1-7]$/.test(h.id));
+    if (!o.skills.some(h => /^jiu/i.test(h.t))) o.skills.unshift(...skills0());
+  }
   const sk = x => o.skills.some(h => h.id === x) ? x : '';
-  o.quests = arr(r.quests).map(q => ({ id: id(q.id), t: s(q.t), a: at(q.a), xp: n(q.xp, 5, 500), type: ['daily', 'weekly', 'once'].includes(q.type) ? q.type : 'daily', days: Array.isArray(q.days) ? q.days.filter(d => Number.isInteger(d) && d >= 0 && d < 7) : [], sk: sk(old ? skill0(q.id) : q.sk), last: q.award ? dt(q.last) : '', award: q.award && dt(q.last) ? { xp: n(q.award.xp), c: n(q.award.c), a: at(q.award.a), sk: sk(q.award.sk) } : null }));
+  o.quests = arr(r.quests).map(q => ({ id: id(q.id), t: s(q.t), a: at(q.a), xp: n(q.xp, 5, 500), type: ['daily', 'weekly', 'once'].includes(q.type) ? q.type : 'daily', days: Array.isArray(q.days) ? q.days.filter(d => Number.isInteger(d) && d >= 0 && d < 7) : [], sk: sk(q.sk), last: q.award ? dt(q.last) : '', award: q.award && dt(q.last) ? { xp: n(q.award.xp), c: n(q.award.c), a: at(q.award.a), sk: sk(q.award.sk) } : null }));
   o.goals = arr(r.goals).map(b => ({ id: id(b.id), t: s(b.t), a: at(b.a), xp: n(b.xp, 50, 2000), won: dt(b.won), steps: arr(b.steps).map(x => ({ t: s(x.t), d: !!x.d })) }));
   o.rewards = arr(r.rewards).map(x => ({ id: id(x.id), t: s(x.t), c: n(x.c, 1, 1e6) }));
   o.bought = arr(r.bought).slice(0, 30).map(x => ({ t: s(x.t), c: n(x.c), d: dt(x.d) || key() }));
@@ -289,7 +290,7 @@ const pick = (n, l, o, v) => field(n, l, `<select id="f-${n}" name="${n}">${o.ma
 const nums = (n, l, v, a, b) => text(n, l, v, `type="number" inputmode="numeric" min="${a}" max="${b}" step="1"`);
 const FORMS = {
   quest(id) {
-    const o = S.quests.find(q => q.id === id), q = o || { t: '', a: Object.hasOwn(ATTR, id) ? id : 'forca', xp: 50, type: 'daily', days: [0, 1, 2, 3, 4, 5, 6], sk: '' };
+    const o = S.quests.find(q => q.id === id), h = skill(id), q = o || { t: h ? `Treinar ${h.t}`.slice(0, 120) : '', a: h ? h.a : Object.hasOwn(ATTR, id) ? id : 'forca', xp: 50, type: 'daily', days: [0, 1, 2, 3, 4, 5, 6], sk: h ? h.id : '' };
     return { h: o ? 'Editar missão' : 'Nova missão', del: o && 'Excluir', body: text('t', 'O que você vai fazer', q.t) + `<div class="pair">${pick('a', 'Atributo', Object.entries(ATTR), q.a)}${nums('xp', 'XP (5 a 500)', q.xp, 5, 500)}</div>` + pick('sk', 'Habilidade treinada', [['', 'Nenhuma'], ...S.skills.map(h => [h.id, esc(h.t)])], q.sk) + pick('type', 'Repetição', [['daily', 'Diária'], ['weekly', 'Uma vez por semana'], ['once', 'Única']], q.type) + `<div id="dw"><p class="soft" style="margin-top:14px">Dias da semana</p><div class="days">${DAYS.map((d, i) => `<label><input type="checkbox" id="f-d${i}" name="days" value="${i}" aria-label="${DAYN[i]}" ${q.days.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div></div>`,
       save(f) {
         const days = f.getAll('days').map(Number), type = f.get('type');
@@ -317,7 +318,7 @@ const FORMS = {
   },
   skill(id) {
     const o = skill(id), l = o && slvl(o), q = o ? S.quests.filter(x => x.sk === id) : [];
-    return { h: o ? o.t.replace(/[&<>]/g, esc) : 'Nova habilidade', del: o && 'Excluir', body: (o ? `<div class="row" style="margin:12px 0 4px"><b class="num" style="font-size:34px;color:var(--pale)">Nv. ${p2(l.n)}</b><span class="soft">${grade(l.n)} · ${l.cur} / ${l.need} XP</span></div><div class="bar"><i style="width:${l.pc}%"></i></div><p class="soft" style="margin-top:14px">${q.length ? `Treinada por: ${q.map(x => esc(x.t)).join(', ')}.` : 'Nenhuma missão treina esta habilidade. Na aba Missões, edite uma missão e escolha a habilidade.'}</p>` : '<p class="soft">Depois, ligue missões a ela para ganhar XP.</p>')
+    return { h: o ? o.t.replace(/[&<>]/g, esc) : 'Nova habilidade', del: o && 'Excluir', body: (o ? `<div class="row" style="margin:12px 0 4px"><b class="num" style="font-size:34px;color:var(--pale)">Nv. ${p2(l.n)}</b><span class="soft">${grade(l.n)} · ${l.cur} / ${l.need} XP</span></div><div class="bar"><i style="width:${l.pc}%"></i></div><p class="soft" style="margin-top:14px">${q.length ? `Treinada por: ${q.map(x => esc(x.t)).join(', ')}.` : 'Nenhuma missão treina esta habilidade ainda.'}</p><button type="button" class="btn" id="nq" style="margin-top:10px">Criar missão de treino</button>` : '<p class="soft">Depois, ligue missões a ela para ganhar XP.</p>')
       + text('t', 'Nome', o?.t || '', 'placeholder="Ex.: Inglês, vendas, oratória"').replace('maxlength="120"', 'maxlength="60"') + pick('a', 'Atributo', Object.entries(ATTR), o?.a || 'inteligencia'),
       save(f) { const n = { t: f.get('t').trim(), a: f.get('a') }; change(o ? 'Habilidade atualizada' : 'Habilidade criada', () => { const x = skill(id); x ? Object.assign(x, n) : S.skills.push({ id: uid(), xp: 0, ...n }); }); },
       rm: () => change('Habilidade excluída', () => { S.skills = S.skills.filter(h => h.id !== id); S.quests.forEach(x => { if (x.sk === id) x.sk = ''; }); }) };
@@ -347,6 +348,7 @@ const open = (k, v) => {
   const ty = $('f-type'); if (ty) (ty.onchange = () => { $('dw').hidden = ty.value !== 'daily'; })();
   $('cx').onclick = () => d.close();
   if ($('rm')) $('rm').onclick = () => { d.close(); f.rm(); };
+  if ($('nq')) $('nq').onclick = () => open('quest', v);
   if ($('cp')) $('cp').onclick = async () => { try { await navigator.clipboard.writeText($('f-raw').value); $('cp').textContent = 'Copiado'; } catch { $('f-raw').select(); $('cp').textContent = 'Selecionado, agora copie'; } };
   $('ef').onsubmit = e => {
     e.preventDefault();
