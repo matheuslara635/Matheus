@@ -15,7 +15,8 @@ const PATHS = {
   inteligencia: '<path d="M12 5a3 3 0 0 0-5.8-.9A3.5 3.5 0 0 0 4 10a3.6 3.6 0 0 0 1 6 3.5 3.5 0 0 0 7 1.5zM12 5a3 3 0 0 1 5.8-.9A3.5 3.5 0 0 1 20 10a3.6 3.6 0 0 1-1 6 3.5 3.5 0 0 1-7 1.5zM8.5 9.5c1 0 2 .6 2 2M15.5 9.5c-1 0-2 .6-2 2"/>',
   velocidade: '<path d="M13 2 4.500 13.500H11L10 22l9-12h-6.500z"/>',
   menos: '<path d="M6 12h12"/>',
-  sorte: '<path d="M12 11C9 9 6 7.500 7.500 5S12 5 12 7c0-2 3-4.500 4.500-2S15 9 12 11zM12 11c-3 2-6 3.500-4.500 6S12 17 12 15c0 2 3 4.500 4.500 2S15 13 12 11zM12 15c0 3 .500 5 2.500 7"/>',
+  mais: '<path d="M12 5v14M5 12h14"/>',
+  sorte: [45, 135, 225, 315].map(g => `<path transform="translate(12 10.5) rotate(${g}) scale(1.15)" d="M0 0C-1.8-1.8-3.6-3.4-3.6-5.6C-3.6-8.4-.8-8.8 0-6.8C.8-8.8 3.6-8.4 3.6-5.6C3.6-3.4 1.8-1.8 0 0z"/>`).join('') + '<path d="M12 10.5c0 4.500.300 8.500 2.200 12"/>',
   esq: '<path d="M15 5l-7 7 7 7"/>',
   dir: '<path d="M9 5l7 7-7 7"/>',
   volta: '<path d="M20 12a8 8 0 1 1-2.500-5.800M20 3.500V8h-4.500"/>',
@@ -35,7 +36,7 @@ const ATTR0 = { forca: 'Força', inteligencia: 'Inteligência', velocidade: 'Vel
 const attrs0 = xp => Object.entries(ATTR0).map(([id, t]) => ({ id, t, xp: xp(id) }));
 const attrIco = a => ico(Object.hasOwn(ATTR0, a) ? a : 'hex');
 const RANKS = [['E', 1, '#4d8dff', 'Iniciante'], ['D', 5, '#35c3ea', 'Aprendiz'], ['C', 10, '#3fd6b0', 'Veterano'], ['B', 20, '#a58bff', 'Elite'], ['A', 35, '#ff7ab0', 'Mestre'], ['S', 50, '#ffcf5c', 'Lendário']];
-const VIEWS = { status: 'Status', missoes: 'Missões', chefes: 'Chefes', gold: 'Gold', perfil: 'Perfil' };
+const VIEWS = { status: 'Status', missoes: 'Missões', gold: 'Gold', perfil: 'Perfil' };
 const DAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'], DAYN = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const cents = s => {
   s = String(s).replace(/R\$|\s/g, '').replace(/^\((.+)\)$/, '-$1');
@@ -46,39 +47,62 @@ const cents = s => {
 const num = (n, d = 2) => n.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
 /* Quantos ganhos ficam detalhados; o total de cada dia fica em log para sempre. */
 const HIST = 600;
-const STEP_XP = 20, BONUS = 50;
+const STEP_XP = 4, BONUS = 10;
 
-const GRADES = [[1, 'Novato'], [3, 'Praticante'], [5, 'Especialista'], [10, 'Mestre'], [20, 'Lenda']];
+const GRADES = [[0, 'Novato'], [5, 'Praticante'], [14, 'Especialista'], [54, 'Mestre'], [209, 'Lenda']];
 const grade = n => GRADES.findLast(g => n >= g[0])[1];
 const skills0 = () => [['jj', 'Jiu-jitsu', 'forca'], ['en', 'Inglês', 'inteligencia'], ['es', 'Espanhol', 'inteligencia']].map(([id, t, a]) => ({ id, t, a, xp: 0 }));
 
 const seed = () => ({
-  v: 5, at: 0, since: key(), name: 'Matheus', cls: 'Empresário', xp: 0, coins: 0, done: 0, bosses: 0, best: 0,
-  attrs: attrs0(() => 0),
+  v: 6, at: 0, since: key(), name: 'Matheus', cls: 'Empresário', xp: 0, coins: 0, done: 0, bosses: 0, best: 0,
+  attrs: attrs0(() => 0).map(a => ({ ...a, m: 0 })),
   quests: [
-    ['q1', 'Treinar musculação', 'forca', 50], ['q2', 'Estudar por 30 minutos', 'inteligencia', 40], ['q3', 'Ler 10 páginas', 'inteligencia', 30],
-    ['q4', 'Concluir uma meta empresarial', '', 100], ['q5', 'Tempo de qualidade com a família', '', 50], ['q6', 'Meditar ou orar', '', 30]
+    ['q1', 'Treinar musculação', 'forca', 10], ['q2', 'Estudar por 30 minutos', 'inteligencia', 8], ['q3', 'Ler 10 páginas', 'inteligencia', 6],
+    ['q4', 'Concluir uma meta empresarial', '', 20], ['q5', 'Tempo de qualidade com a família', '', 10], ['q6', 'Meditar ou orar', '', 6]
   ].map(([id, t, a, xp]) => ({ id, t, a, xp, type: 'daily', days: [0, 1, 2, 3, 4, 5, 6], sk: '', last: '', awards: [] }))
-    .concat({ id: 'q7', t: 'Planejar a próxima semana', a: '', xp: 80, type: 'weekly', days: [], sk: '', last: '', awards: [] }),
-  goals: [{ id: 'b1', t: 'Tirar do papel um projeto parado', a: '', xp: 300, won: '', steps: [['Escolher qual projeto', 0], ['Definir o resultado e o prazo', 0], ['Fazer a primeira entrega', 0], ['Concluir e apresentar', 0]].map(([t, d]) => ({ t, d: !!d })) }],
+    .concat({ id: 'q7', t: 'Planejar a próxima semana', a: '', xp: 16, type: 'weekly', days: [], sk: '', last: '', awards: [] }),
+  goals: [{ id: 'b1', t: 'Tirar do papel um projeto parado', a: '', xp: 60, won: '', steps: [['Escolher qual projeto', 0], ['Definir o resultado e o prazo', 0], ['Fazer a primeira entrega', 0], ['Concluir e apresentar', 0]].map(([t, d]) => ({ t, d: !!d })) }],
   rewards: [{ id: 'r1', t: 'Um episódio da série favorita', c: 40 }, { id: 'r2', t: 'Refeição livre', c: 120 }, { id: 'r3', t: 'Comprar algo que eu quero', c: 600 }],
-  skills: skills0(), hist: [], bought: [], log: {}, ach: {}, accounts: [], hide: false
+  skills: skills0(), hist: [], bought: [], log: {}, ach: {}, accounts: [], hide: false, hideq: false, hidea: false, hideh: false
 });
 
+/* Versão 6: todo o XP vale 5 vezes menos. Os acumulados arredondam para baixo, o que mantém os níveis iguais. */
+const fifth = r => {
+  const lo = x => Math.floor(Math.max(0, Number(x) || 0) / 5), ro = x => Number(x) > 0 ? Math.max(1, Math.round(x / 5)) : 0;
+  const one = (x, f) => x && typeof x === 'object' ? { ...x, ...f(x) } : x, each = (l, f) => Array.isArray(l) ? l.map(x => one(x, f)) : l;
+  const sum = {}, w = x => ({ xp: ro(x.xp) }), t = x => ({ xp: lo(x.xp) });
+  for (const x of Array.isArray(r.hist) ? r.hist : []) if (x?.d) { const s = sum[x.d] ||= [0, 0]; s[0] += Number(x.xp) || 0; s[1] += ro(x.xp); }
+  const log = {};
+  for (const k in r.log || {}) { const [a, b] = sum[k] || [0, 0]; log[k] = one(r.log[k], l => ({ xp: b + Math.round(Math.max(0, (Number(l.xp) || 0) - a) / 5) })); }
+  return {
+    ...r, xp: lo(r.xp), log, attrs: each(r.attrs, t), skills: each(r.skills, t), hist: each(r.hist, w),
+    attr: one(r.attr, o => Object.fromEntries(Object.entries(o).map(([k, x]) => [k, lo(x)]))),
+    quests: each(r.quests, q => ({ xp: ro(q.xp), awards: each(q.awards, w), award: one(q.award, w) })),
+    goals: each(r.goals, b => ({ xp: ro(b.xp), award: one(b.award, w) }))
+  };
+};
+
 /* Aceita só o formato esperado: usado no que vem do aparelho, da nuvem e de backups. */
+const level = (xp, base, inc) => { let n = 1, need = base; while (xp >= need) { xp -= need; n++; need += inc; } return { n, cur: xp, need, pc: xp / need * 100 }; };
+const levelOf = s => level(s.xp, 100, 20);
+/* Conquistas de nível e de quantidade saem quando o XP que as deu é excluído. */
+const dropAch = s => { for (const [k, ok] of [['l10', levelOf(s).n >= 10], ['l50', levelOf(s).n >= 50], ['m100', s.done >= 100]]) if (!ok) delete s.ach[k]; };
 const norm = r => {
   if (!r || typeof r !== 'object' || !Array.isArray(r.quests)) return null;
+  if ((Number(r.v) || 1) < 6) r = fifth(r);
   const n = (x, lo = 0, hi = 1e9) => Math.min(hi, Math.max(lo, Math.round(Number(x)) || 0));
   const s = (x, l = 120) => String(x ?? '').slice(0, l), dt = x => /^\d{4}-\d\d-\d\d$/.test(x) ? x : '';
   const at = a => o.attrs.some(x => x.id === a) ? a : '', arr = x => Array.isArray(x) ? x.filter(o => o && typeof o === 'object') : [];
   const id = x => /^[\w-]{1,40}$/.test(x) ? x : uid();
-  const o = { v: 5, at: n(r.at, 0, 1e15), since: dt(r.since) || key(), name: s(r.name, 30) || 'Jogador', cls: s(r.cls, 30), xp: n(r.xp), coins: n(r.coins, -1e9), done: n(r.done), bosses: n(r.bosses), best: n(r.best), attrs: [], log: {}, ach: {} };
+  /* Categorias dentro de cada atributo ou habilidade. */
+  const subs = x => arr(x).map(c => ({ id: id(c.id), t: s(c.t, 40), xp: n(c.xp) }));
+  const o = { v: 6, at: n(r.at, 0, 1e15), since: dt(r.since) || key(), name: s(r.name, 30) || 'Jogador', cls: s(r.cls, 30), xp: n(r.xp), coins: n(r.coins, -1e9), done: n(r.done), bosses: n(r.bosses), best: n(r.best), attrs: [], log: {}, ach: {} };
   const ver = Number(r.v) || 1, plain = t => t.trim().normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase();
   /* Antes da versão 4 os atributos eram fixos e só o XP era guardado, em r.attr. */
-  o.attrs = Array.isArray(r.attrs) ? arr(r.attrs).map(a => ({ id: id(a.id), t: s(a.t, 30), xp: n(a.xp) })) : attrs0(a => n(r.attr?.[a]));
+  o.attrs = Array.isArray(r.attrs) ? arr(r.attrs).map(a => ({ id: id(a.id), t: s(a.t, 30), xp: n(a.xp), m: Number.isFinite(a.m) ? n(a.m) : undefined, subs: subs(a.subs) })) : attrs0(a => n(r.attr?.[a]));
   /* Versão 5: entra a sorte. */
   if (ver < 5 && !o.attrs.some(a => a.id === 'sorte' || plain(a.t) === 'sorte')) o.attrs.push({ id: 'sorte', t: ATTR0.sorte, xp: 0 });
-  o.skills = arr(r.skills).map(h => ({ id: id(h.id), t: s(h.t, 60), a: at(h.a), xp: n(h.xp) }));
+  o.skills = arr(r.skills).map(h => ({ id: id(h.id), t: s(h.t, 60), a: at(h.a), xp: n(h.xp), m: Number.isFinite(h.m) ? n(h.m) : undefined, subs: subs(h.subs) }));
   /* Versão 1: saem as sete habilidades iniciais e entra o jiu-jitsu. Versão 2: entram inglês e espanhol. As criadas pela pessoa ficam. */
   if (ver < 2) o.skills = o.skills.filter(h => !/^h[1-7]$/.test(h.id));
   for (const h of skills0()) if (ver < (h.id === 'jj' ? 2 : 3) && !o.skills.some(x => x.id === h.id || plain(x.t) === plain(h.t))) o.skills.push(h);
@@ -88,24 +112,45 @@ const norm = r => {
     const l = arr(q.awards || [q.award]).slice(0, 20).map(w => ({ xp: n(w.xp), c: n(w.c), a: at(w.a), sk: sk(w.sk) }));
     return l.length && dt(q.last) ? { last: q.last, awards: l } : { last: '', awards: [] };
   };
-  o.quests = arr(r.quests).map(q => ({ id: id(q.id), t: s(q.t), a: at(q.a), xp: n(q.xp, 5, 500), type: ['daily', 'weekly', 'monthly', 'once'].includes(q.type) ? q.type : 'daily', days: Array.isArray(q.days) ? q.days.filter(d => Number.isInteger(d) && d >= 0 && d < 7) : [], sk: sk(q.sk), p: n(q.p, 0, 99), rep: n(q.rep, 1, 20), date: dt(q.date), ...done(q) }));
-  o.goals = arr(r.goals).map(b => ({ id: id(b.id), t: s(b.t), a: at(b.a), xp: n(b.xp, 50, 2000), won: dt(b.won), award: b.award ? { xp: n(b.award.xp), a: at(b.award.a) } : null, steps: arr(b.steps).map(x => ({ t: s(x.t), d: !!x.d })) }));
+  o.quests = arr(r.quests).map(q => ({ id: id(q.id), t: s(q.t), a: at(q.a), xp: n(q.xp, 1, 1e6), type: ['daily', 'weekly', 'monthly', 'once'].includes(q.type) ? q.type : 'daily', days: Array.isArray(q.days) ? q.days.filter(d => Number.isInteger(d) && d >= 0 && d < 7) : [], sk: sk(q.sk), p: n(q.p, 0, 99), rep: n(q.rep, 1, 20), date: dt(q.date), ...done(q) }));
+  o.goals = arr(r.goals).map(b => ({ id: id(b.id), t: s(b.t), a: at(b.a), xp: n(b.xp, 10, 400), won: dt(b.won), award: b.award ? { xp: n(b.award.xp), a: at(b.award.a) } : null, steps: arr(b.steps).map(x => ({ t: s(x.t), d: !!x.d })) }));
   /* A loja saiu do app; moedas, recompensas e resgates continuam guardados. */
   o.rewards = arr(r.rewards).map(x => ({ id: id(x.id), t: s(x.t), c: n(x.c, 1, 1e6) }));
   o.bought = arr(r.bought).slice(0, 30).map(x => ({ t: s(x.t), c: n(x.c), d: dt(x.d) || key() }));
   /* Contas digitadas na versão anterior do Gold: não aparecem mais, mas não são apagadas. */
   o.accounts = arr(r.accounts).map(x => ({ id: id(x.id), t: s(x.t), v: n(x.v, -1e13, 1e13), d: dt(x.d) || key() }));
-  o.hide = !!r.hide;
-  o.hist = arr(r.hist).filter(x => dt(x.d)).slice(0, HIST).map(x => ({ r: s(x.r, 60), t: s(x.t), xp: n(x.xp), d: x.d, h: /^\d\d:\d\d$/.test(x.h) ? x.h : '' }));
+  o.hide = !!r.hide; o.hideq = !!r.hideq; o.hidea = !!r.hidea; o.hideh = !!r.hideh;
+  /* De onde veio cada ganho: a = atributo, sk = habilidade, q = missão. Nos ganhos antigos isso sai das missões, categorias e metas atuais. */
+  const from = x => {
+    if ('q' in x) return { i: id(x.i ?? ''), a: at(x.a), sk: sk(x.sk), q: x.q ? 1 : 0 };
+    const has = p => p.subs.some(c => c.id === x.r), own = l => l.find(p => p.subs?.length && has(p));
+    const q = o.quests.find(y => y.id === x.r), h = own(o.skills), g = o.goals.find(b => x.r === b.id || String(x.r).startsWith(b.id + ':'));
+    return { i: uid(), a: q ? q.a : h ? h.a : own(o.attrs)?.id || g?.a || '', sk: q ? q.sk : h?.id || '', q: q ? 1 : 0 };
+  };
+  o.hist = arr(r.hist).filter(x => dt(x.d)).slice(0, HIST).map(x => ({ r: s(x.r, 60), t: s(x.t), xp: n(x.xp), d: x.d, h: /^\d\d:\d\d$/.test(x.h) ? x.h : '', ...from(x) }));
+  /* m = parte do XP do atributo ou da habilidade que veio de missões. Se ainda não existe, sai do histórico das missões atuais. */
+  for (const a of [...o.attrs, ...o.skills]) a.m = Math.min(a.xp, a.m ?? o.hist.reduce((t, x) => t + (o.quests.some(q => q.id === x.r && (q.a === a.id || q.sk === a.id)) ? x.xp : 0), 0));
   for (const k in r.log || {}) if (dt(k)) { const l = r.log[k] || {}; o.log[k] = { n: n(l.n), g: n(l.g), xp: n(l.xp), b: l.b ? 1 : 0 }; }
   for (const k in r.ach || {}) if (dt(r.ach[k])) o.ach[s(k, 20)] = r.ach[k];
+  /* Missão excluída não deixa XP: corrige quem excluiu quando o ganho ainda ficava. */
+  const lost = o.hist.filter(x => x.q && !o.quests.some(q => q.id === x.r));
+  if (lost.length) {
+    for (const x of lost) {
+      const take = (p, f) => { if (p) p[f] = Math.max(0, p[f] - x.xp); };
+      for (const p of [o.attrs.find(a => a.id === x.a), o.skills.find(h => h.id === x.sk)]) { take(p, 'xp'); take(p, 'm'); }
+      take(o, 'xp'); take(o.log[x.d], 'xp'); o.coins -= x.xp; o.done = Math.max(0, o.done - 1);
+    }
+    o.hist = o.hist.filter(x => !lost.includes(x));
+    dropAch(o);
+  }
   return o;
 };
 
 /* ---------- Estado e gravação ---------- */
-const LS = 'evolucao-v1';
+/* OLD guarda o progresso de antes da versão 6 e não é mais alterada. */
+const LS = 'evolucao-k7m2qx', OLD = 'evolucao-v1';
 let S, view = 'status', shown = '', undo = null, editing = null, ref = null, cloud = false, busy = false, dirty = false, saveErr = false;
-try { S = norm(JSON.parse(localStorage.getItem(LS))); } catch { }
+try { S = norm(JSON.parse(localStorage.getItem(LS) || localStorage.getItem(OLD))); } catch { }
 S ||= seed();
 
 const keep = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch { saveErr = true; } };
@@ -169,18 +214,25 @@ const goldStart = async () => {
   if (!mcp) return goldFail();
   mcp.watchTool(...ask(), ev => ev.type === 'data' ? goldRead(ev.result) : goldFail(ev.error), { refetchInterval: 600000 });
 };
+const goldBtns = () => `<div class="gx">${mcp ? `<button class="ic" ${act('gold')} aria-label="Atualizar Gold">${ico('volta')}</button>` : ''}<button class="ic" ${act('hide')} aria-pressed="${S.hide}" aria-label="Ocultar valor">${ico('olho')}</button></div>`;
+/* O mesmo cartão na tela Status e na aba Gold: valor / meta e a porcentagem. */
 const goldCard = () => {
   if (!CFG && !G) return '';
   const goal = CFG?.goal, pc = goal && G ? G.v / goal : 0, show = G && !S.hide;
   const val = !G ? (gbusy ? 'Lendo planilha' : 'Sem valor') : S.hide ? '••••••' : num(G.v / 100);
-  return `<div class="gold"><div class="row">${ico('gold')}<div><small>Gold</small><p><b class="num">${val}</b>${goal ? ` <span class="num">/ ${num(goal, 0)}</span>` : ''}</p></div>${mcp ? `<button class="ic" ${act('gold')} aria-label="Atualizar Gold">${ico('volta')}</button>` : ''}<button class="ic" ${act('hide')} aria-pressed="${S.hide}" aria-label="Ocultar valor">${ico('olho')}</button></div>${goal ? `<div class="bar"><i style="width:${show ? Math.min(100, Math.max(0, pc)) : 0}%"></i></div>` : ''}<div class="row"><small>${goal && show ? `<b>${num(pc)}%</b> da meta` : ''}</small><small>${esc(gmsg || (gbusy ? 'Atualizando' : G?.d ? `Lido em ${G.d}` : ''))}</small></div></div>`;
+  const note = [goal && G ? `<b class="num">${show ? num(pc) : '••••'}%</b> da meta` : '', esc(gmsg || (gbusy && G ? 'Atualizando' : ''))].filter(Boolean).join(' · ');
+  return `<div class="gold" role="group" aria-label="Gold"><div class="gt"><p class="gv num"><b>${val}</b>${goal ? `<span>/ ${num(goal, 0)}</span>` : ''}</p>${note ? `<small>${note}</small>` : ''}</div>${goldBtns()}</div>`;
 };
 
 /* ---------- Regras ---------- */
-const level = (xp, base, inc) => { let n = 1, need = base; while (xp >= need) { xp -= need; n++; need += inc; } return { n, cur: xp, need, pc: xp / need * 100 }; };
-const lvl = () => level(S.xp, 500, 100), attr = id => S.attrs.find(a => a.id === id), attrOpts = () => [['', 'Nenhum'], ...S.attrs.map(a => [a.id, esc(a.t)])], slvl = h => level(h.xp, 100, 50), skill = id => S.skills.find(h => h.id === id);
+const lvl = () => levelOf(S), attr = id => S.attrs.find(a => a.id === id), attrOpts = () => [['', 'Nenhum'], ...S.attrs.map(a => [a.id, esc(a.t)])], slvl = h => pts(h), /* A Sorte também ganha 1 ponto a cada R$ 10.000 do Gold (G.v está em centavos). */ isLuck = a => S.attrs.includes(a) && (a.id === 'sorte' || /^sorte$/i.test(a.t.trim())), luck = a => G && isLuck(a) ? Math.max(0, Math.floor(G.v / 1000000)) : 0, /* Com o Gold oculto, o número da Sorte também some, para não revelar o valor. */ attrN = a => {
+  if (S.hide && luck(a)) return '••••';
+  /* O que veio de missões aparece à parte, entre parênteses; a soma dos dois é o nível do atributo. */
+  const all = pts(a).n, own = Math.floor(Math.max(0, a.xp - (a.m || 0)) / 10) + luck(a);
+  return num(own, 0) + (all > own ? ` <span style="color:var(--blue)">(+${num(all - own, 0)})</span>` : '');
+}, /* Atributos e habilidades: 10 XP = 1 nível, a partir de 0. */ pts = a => ({ n: Math.floor(a.xp / 10) + luck(a), cur: a.xp % 10, need: 10, pc: a.xp % 10 * 10 }), skill = id => S.skills.find(h => h.id === id);
 const rank = n => RANKS.findLast(r => n >= r[1]);
-const coinsOf = xp => Math.round(xp / 5);
+const coinsOf = xp => xp;
 const due = (q, k) => q.type === 'daily' && k >= (q.date || '') && q.days.includes(parse(k).getDay());
 /* A data é o dia da missão única, o primeiro dia das que se repetem e o início da diária. */
 const inMonth = (ym, date) => { const [y, m] = ym.split('-'); return `${ym}-${p2(Math.min(+date.slice(8), new Date(+y, +m, 0).getDate()))}`; };
@@ -214,10 +266,10 @@ const streak = () => {
   }
   return n;
 };
-/* what = [id, nome]: entra no histórico ao ganhar e sai dele ao desmarcar. */
+/* what = [id, nome, habilidade, é missão]: entra no histórico ao ganhar e sai dele ao desmarcar. */
 const gain = (xp, c, a, k, what, sign = 1) => {
   const now = new Date();
-  if (sign > 0) { S.hist.unshift({ r: what[0], t: what[1], xp, d: k, h: `${p2(now.getHours())}:${p2(now.getMinutes())}` }); S.hist.length = Math.min(HIST, S.hist.length); }
+  if (sign > 0) { S.hist.unshift({ r: what[0], t: what[1], xp, d: k, h: `${p2(now.getHours())}:${p2(now.getMinutes())}`, i: uid(), a: a || '', sk: what[2] || '', q: what[3] ? 1 : 0 }); S.hist.length = Math.min(HIST, S.hist.length); }
   else { const i = S.hist.findIndex(x => x.r === what[0]); if (i >= 0) k = S.hist.splice(i, 1)[0].d; }
   S.xp = Math.max(0, S.xp + sign * xp); S.coins += sign * c; const t = attr(a); if (t) t.xp = Math.max(0, t.xp + sign * xp);
   const l = day(k); l.xp = Math.max(0, l.xp + sign * xp);
@@ -228,11 +280,9 @@ const ACH = [
   ['s3', 'Ritmo', 'Sequência de 3 dias', () => S.best >= 3],
   ['s7', 'Semana de ferro', 'Sequência de 7 dias', () => S.best >= 7],
   ['s30', 'Inabalável', 'Sequência de 30 dias', () => S.best >= 30],
-  ['b1', 'Caçador de chefes', 'Derrotar o primeiro chefe', () => S.bosses >= 1],
-  ['b5', 'Terror das masmorras', 'Derrotar 5 chefes', () => S.bosses >= 5],
-  ['h5', 'Especialista', 'Levar uma habilidade ao nível 5', () => S.skills.some(h => slvl(h).n >= 5)],
+  ['h5', 'Especialista', 'Levar uma habilidade ao nível 14', () => S.skills.some(h => slvl(h).n >= 14)],
   ['m100', 'Centurião', 'Concluir 100 missões', () => S.done >= 100],
-  ['bal', 'Equilíbrio', 'Todos os atributos no nível 3', () => S.attrs.length > 1 && S.attrs.every(a => slvl(a).n >= 3)],
+  ['bal', 'Equilíbrio', 'Todos os atributos em 5 ou mais', () => S.attrs.length > 1 && S.attrs.every(a => pts(a).n >= 5)],
   ['l10', 'Rank C', 'Chegar ao nível 10', () => lvl().n >= 10],
   ['l50', 'Lenda viva', 'Chegar ao nível 50', () => lvl().n >= 50]
 ];
@@ -278,14 +328,25 @@ const beast = i => {
 };
 
 /* ---------- Telas ---------- */
+/* A aba Chefes saiu do app; as metas, as vitórias e o XP delas continuam guardados. */
 const act = (a, v = '') => `data-a="${a}" data-v="${esc(v)}"`;
+/* Futebol fica na mesma coluna do jiu-jitsu; só muda a ordem na tela, não os dados. */
+const skillsView = () => {
+  const l = [...S.skills], f = l.findIndex(h => /futebol/i.test(h.t)), j = l.findIndex(h => /jiu/i.test(h.t));
+  if (f < 0 || j < 0 || (f - j) % 2 === 0) return l;
+  const o = [f ^ 1, j + 2, j - 2].find(i => i !== j && l[i]);
+  if (o !== undefined) [l[f], l[o]] = [l[o], l[f]];
+  return l;
+};
+const add = (a, t) => `<button class="btn g add" ${act(a)} aria-label="${t}">${ico('mais')}</button>`;
+const eye = (a, t) => `<button class="ic" ${act(a)} aria-pressed="${S[a]}" aria-label="Ocultar ${t}">${ico('olho')}</button>`;
 const more = (a, v, t) => `<button class="ic" ${act(a, v)} aria-label="Editar ${esc(t)}">${ico('edit')}</button>`;
 const when = q => (times(q) > 1 ? `${times(q)}x por dia · ` : '') + ( q.type === 'weekly' ? 'Semanal' : q.type === 'monthly' ? 'Mensal' : q.type === 'once' ? 'Única' : q.days.length === 7 ? 'Todos os dias' : q.days.map(d => DAYN[d].slice(0, 3)).join(', '));
 const quest = (q, full) => {
   const c = count(q), n = times(q), part = c > 0 && c < n;
-  return `<li><button class="chk" role="checkbox" aria-checked="${part ? 'mixed' : c >= n}" ${act('toggle', q.id)}><span class="o"${part ? ` style="background:conic-gradient(var(--aura) ${c / n * 100}%,transparent 0)"` : ''}>${part ? `<b class="num">${c}</b>` : ico('ok')}</span>${prio(q)}<span class="t"><b>${esc(q.t)}</b>${n > 1 ? `<small>${Math.min(c, n)} de ${n} vezes hoje</small>` : ''}${dateTag(q)}${full ? `<small>${[attr(q.a)?.t, skill(q.sk)?.t, when(q)].filter(Boolean).map(esc).join(' · ')}</small>` : ''}</span><span class="p">+${q.xp} XP</span></button>${part ? `<button class="ic" ${act('less', q.id)} aria-label="Tirar uma vez de ${esc(q.t)}">${ico('menos')}</button>` : ''}${more('quest', q.id, q.t)}</li>`;
+  return `<li><button class="chk" role="checkbox" aria-checked="${part ? 'mixed' : c >= n}" ${act('toggle', q.id)}><span class="o"${part ? ` style="background:conic-gradient(var(--aura) ${c / n * 100}%,transparent 0)"` : ''}>${part ? `<b class="num">${c}</b>` : ico('ok')}</span>${prio(q)}<span class="t"><b>${esc(q.t)}</b>${n > 1 ? `<small>${Math.min(c, n)} de ${n} vezes hoje</small>` : ''}${dateTag(q)}${full ? `<small>${[attr(q.a)?.t, skill(q.sk)?.t, when(q)].filter(Boolean).map(esc).join(' · ')}</small>` : ''}</span><span class="p">+${num(q.xp, 0)} XP</span></button>${part ? `<button class="ic" ${act('less', q.id)} aria-label="Tirar uma vez de ${esc(q.t)}">${ico('menos')}</button>` : ''}${more('quest', q.id, q.t)}</li>`;
 };
-const still = (q, tag) => `<li><span class="chk">${prio(q)}<span class="t"><b>${esc(q.t)}</b>${tag ? dateTag(q) : ''}<small>${[attr(q.a)?.t, when(q)].filter(Boolean).map(esc).join(' · ')}</small></span><span class="p">+${q.xp} XP</span></span>${more('quest', q.id, q.t)}</li>`;
+const still = (q, tag) => `<li><span class="chk">${prio(q)}<span class="t"><b>${esc(q.t)}</b>${tag ? dateTag(q) : ''}<small>${[attr(q.a)?.t, when(q)].filter(Boolean).map(esc).join(' · ')}</small></span><span class="p">+${num(q.xp, 0)} XP</span></span>${more('quest', q.id, q.t)}</li>`;
 const list = (a, full, none) => a.length ? `<ul class="list">${a.map(q => quest(q, full)).join('')}</ul>` : `<p class="empty">${none}</p>`;
 const top = (t, r = '') => `<header class="top"><h1>${t}</h1>${r}</header>`;
 
@@ -304,15 +365,15 @@ const calendar = () => {
 const SCREENS = {
   status() {
     const l = lvl(), r = rank(l.n), t = today(), d = t.filter(isDone).length, w = byPrio(S.quests.filter(q => q.type !== 'daily' && !isDone(q) && target(q) <= shift(key(), 7))), st = streak();
-    return `<div class="hero"><div class="who"><div><h1>${esc(S.name)}</h1><p class="cls">${S.cls ? `${esc(S.cls)}, ` : ''}Rank ${r[0]}<br>${st} ${st === 1 ? 'dia' : 'dias'} de sequência</p></div><div class="lv"><small>Nível</small><b class="num">${p2(l.n)}</b></div></div>
-<div class="xp"><div><span class="soft">Experiência</span><span class="num">${l.cur} / ${l.need} XP</span></div><div class="bar" role="progressbar" aria-label="Experiência" aria-valuenow="${Math.round(l.pc)}"><i style="width:${l.pc}%"></i></div></div>
-<div class="row"><button class="lk" ${act('go', 'historico')}>Ver histórico de XP</button><span class="soft">${S.bosses} ${S.bosses === 1 ? 'chefe vencido' : 'chefes vencidos'}</span></div></div>
+    return `<div class="hero"><div class="who"><div><h1>${esc(S.name)}</h1><p class="cls">Rank ${r[0]}<br>${st} ${st === 1 ? 'dia' : 'dias'} de sequência</p></div><div class="lv"><small>Nível</small><b class="num">${p2(l.n)}</b></div></div>
+<div class="xp"><div><span class="soft">Experiência</span><span class="num">${num(l.cur, 0)} / ${num(l.need, 0)} XP</span></div><div class="bar" role="progressbar" aria-label="Experiência" aria-valuenow="${Math.round(l.pc)}"><i style="width:${l.pc}%"></i></div></div>
+<div class="row"><button class="lk" ${act('go', 'historico')}>Ver histórico de XP</button></div></div>
 <div class="two"><div>${goldCard()}
-<section class="sec"><div class="h"><h2>Atributos</h2><button class="btn g" ${act('attr')}>Novo</button></div>${S.attrs.length ? `<div class="attrs">${S.attrs.map(a => { const x = slvl(a); return `<button ${act('attr', a.id)}><span class="n">${attrIco(a.id)}<span>${esc(a.t)}</span></span><b class="num">Nv. ${p2(x.n)}</b><div class="bar s"><i style="width:${x.pc}%"></i></div></button>`; }).join('')}</div>` : '<p class="empty">Crie um atributo que você quer evoluir.</p>'}</section>
-<section class="sec"><div class="h"><h2>Habilidades</h2><button class="btn g" ${act('skill')}>Nova</button></div>${S.skills.length ? `<ul class="list skills">${S.skills.map(h => { const x = slvl(h); return `<li><button ${act('skill', h.id)}>${attrIco(h.a)}<span class="t"><span class="row"><b>${esc(h.t)}</b><span class="num">Nv. ${p2(x.n)}</span></span><span class="row"><small>${grade(x.n)}</small><small>${x.cur} / ${x.need} XP</small></span><span class="bar s"><i style="width:${x.pc}%"></i></span></span></button></li>`; }).join('')}</ul>` : '<p class="empty">Crie uma habilidade que você quer dominar.</p>'}</section></div>
-<div><section class="sec"><div class="h"><h2>Missões diárias</h2><span class="soft">${d} de ${t.length} concluídas</span></div>${list(t, false, 'Nenhuma missão para hoje. Crie uma na aba Missões.')}
-${t.length ? `<p class="soft" style="margin-top:8px">${d === t.length ? `Dia perfeito. Bônus de ${BONUS} XP recebido.` : `Conclua todas para ganhar um bônus de ${BONUS} XP. Metade já mantém a sequência.`}</p>` : ''}</section>
-${w.length ? `<section class="sec"><div class="h"><h2>Outras missões</h2></div>${list(w, false)}</section>` : ''}</div></div>`;
+<section class="sec"><div class="h"><h2>Atributos</h2><div class="gx" style="margin-right:0">${eye('hidea', 'atributos')}${add('attr', 'Novo atributo')}</div></div>${S.hidea ? '' : S.attrs.length ? `<div class="attrs">${S.attrs.map(a => { const x = pts(a); return `<button ${act('attr', a.id)}><span class="n">${attrIco(a.id)}<span>${esc(a.t)}</span></span><b class="num">${attrN(a)}</b><div class="bar s"><i style="width:${x.pc}%"></i></div></button>`; }).join('')}</div>` : '<p class="empty">Crie um atributo que você quer evoluir.</p>'}</section>
+<section class="sec"><div class="h"><h2>Habilidades</h2><div class="gx" style="margin-right:0">${eye('hideh', 'habilidades')}${add('skill', 'Nova habilidade')}</div></div>${S.hideh ? '' : S.skills.length ? `<div class="attrs">${skillsView().map(h => { const x = slvl(h); return `<button ${act('skill', h.id)}><span class="n">${attrIco(h.a)}<span>${esc(h.t)}</span></span><b class="num">${attrN(h)}</b><div class="bar s"><i style="width:${x.pc}%"></i></div></button>`; }).join('')}</div>` : '<p class="empty">Crie uma habilidade que você quer dominar.</p>'}</section></div>
+<div><section class="sec"><div class="h"><h2>Missões</h2><div class="gx" style="align-items:center;margin-right:0"><span class="soft">${d} de ${t.length} concluídas</span><button class="ic" ${act('hideq')} aria-pressed="${S.hideq}" aria-label="Ocultar missões">${ico('olho')}</button>${add('quest', 'Nova missão')}</div></div>${S.hideq ? '' : list(t, false, 'Nenhuma missão para hoje. Crie uma na aba Missões.')}
+${t.length && !S.hideq ? `<p class="soft" style="margin-top:8px">${d === t.length ? `Dia perfeito. Bônus de ${BONUS} XP recebido.` : `Conclua todas para ganhar um bônus de ${BONUS} XP. Metade já mantém a sequência.`}</p>` : ''}</section>
+${w.length && !S.hideq ? `<section class="sec"><div class="h"><h2>Outras missões</h2></div>${list(w, false)}</section>` : ''}</div></div>`;
   },
   missoes() {
     const by = t => byPrio(S.quests.filter(q => q.type === t));
@@ -331,26 +392,25 @@ ${b.won ? `<button class="btn g" style="margin:14px 0 8px" ${act('revive', b.id)
     return top('Chefes', `<button class="btn" ${act('goal')}>Novo chefe</button>`) + `<p class="soft" style="margin-bottom:18px">Cada chefe é uma meta grande. Cada etapa concluída tira vida dele.</p><div class="two">${live.map(x => c(...x)).join('') || '<p class="empty">Nenhum chefe ativo. Invoque sua próxima meta grande.</p>'}</div>${won.length ? `<section class="sec"><div class="h"><h2>Derrotados</h2></div><div class="two">${won.map(x => c(...x)).join('')}</div></section>` : ''}`;
   },
   gold() {
-    const left = CFG?.goal && G ? CFG.goal * 100 - G.v : NaN;
-    return top('Gold') + (goldCard() || '<p class="empty">O Gold aparece no app aberto pelo Claude, com a planilha conectada.</p>')
-      + (Number.isFinite(left) ? `<div class="stats"><div><b class="num">${S.hide ? '••••••' : left > 0 ? num(left / 100) : 'Meta alcançada'}</b><small>${left > 0 ? 'faltam para a meta' : 'parabéns'}</small></div></div>` : '');
+    return top('Gold') + (goldCard() || '<p class="empty">O Gold aparece no app aberto pelo Claude, com a planilha conectada.</p>');
   },
   historico() {
     const k = key(), sum = d => Array.from({ length: d }, (_, i) => S.log[shift(k, -i)]?.xp || 0).reduce((a, b) => a + b);
     const days = Object.keys(S.log).filter(d => S.log[d].xp > 0).sort().reverse(), by = {};
     for (const x of S.hist) (by[x.d] ||= []).push(x);
     const name = d => d === k ? 'Hoje' : d === shift(k, -1) ? 'Ontem' : parse(d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', ...(d.slice(0, 4) === k.slice(0, 4) ? {} : { year: 'numeric' }) });
-    const line = (t, h, xp) => `<li class="row"><span>${esc(t)}${h ? `<br><small>${h}</small>` : ''}</span><span class="p">+${xp} XP</span></li>`;
-    return top('Histórico de XP', `<button class="btn g" ${act('go', 'status')}>Voltar</button>`) + `<div class="stats" style="margin-top:0">${[[sum(1), 'hoje'], [sum(7), 'em 7 dias'], [S.xp, 'no total']].map(([x, t]) => `<div><b class="num">${x}</b><small>${t}</small></div>`).join('')}</div>
-${days.slice(0, shownDays).map(d => { const l = by[d] || [], rest = S.log[d].xp - l.reduce((t, x) => t + x.xp, 0); return `<section class="sec day"><div class="h"><h2>${name(d)}</h2><span class="num">+${S.log[d].xp} XP</span></div><ul class="list">${l.map(x => line(x.t, x.h, x.xp)).join('')}${rest > 0 ? line(l.length ? 'Outros ganhos, sem detalhe' : 'Total do dia, sem detalhe', '', rest) : ''}</ul></section>`; }).join('') || '<p class="empty sec">Conclua uma missão e o XP ganho aparece aqui.</p>'}
+    const line = (t, h, xp) => `<li class="row"><span>${esc(t)}${h ? `<br><small>${h}</small>` : ''}</span><span class="p">+${num(xp, 0)} XP</span></li>`;
+    const item = x => `<li><button class="chk" ${act('entry', `::${x.i}`)}><span class="t"><b>${esc(x.t)}</b>${x.h ? `<small>${x.h}</small>` : ''}</span><span class="p">+${num(x.xp, 0)} XP</span><span class="ic">${ico('edit')}</span></button></li>`;
+    return top('Histórico de XP', `<button class="btn g" ${act('go', 'status')}>Voltar</button>`) + `<div class="stats" style="margin-top:0">${[[sum(1), 'hoje'], [sum(7), 'em 7 dias'], [S.xp, 'no total']].map(([x, t]) => `<div><b class="num">${num(x, 0)}</b><small>${t}</small></div>`).join('')}</div>${S.hist.length ? '<p class="soft" style="margin-top:18px">Toque em um ganho para editar ou excluir.</p>' : ''}
+${days.slice(0, shownDays).map(d => { const l = by[d] || [], rest = S.log[d].xp - l.reduce((t, x) => t + x.xp, 0); return `<section class="sec day"><div class="h"><h2>${name(d)}</h2><span class="num">+${num(S.log[d].xp, 0)} XP</span></div><ul class="list">${l.map(item).join('')}${rest > 0 ? line(l.length ? 'Outros ganhos, sem detalhe' : 'Total do dia, sem detalhe', '', rest) : ''}</ul></section>`; }).join('') || '<p class="empty sec">Conclua uma missão e o XP ganho aparece aqui.</p>'}
 ${days.length > shownDays ? `<button class="btn g" style="margin-top:20px" ${act('days')}>Mostrar dias anteriores</button>` : ''}`;
   },
   perfil() {
-    const n = lvl().n, k = key(), mx = Math.max(300, ...Object.values(S.log).map(l => l.xp));
+    const n = lvl().n, k = key(), mx = Math.max(60, ...Object.values(S.log).map(l => l.xp));
     const cells = Array.from({ length: 56 }, (_, i) => { const d = shift(k, i - 55), x = S.log[d]?.xp || 0, t = `${parse(d).toLocaleDateString('pt-BR')}: ${x} XP`; return `<i title="${t}" style="${x ? `background:color-mix(in srgb,var(--aura) ${25 + Math.round(x / mx * 75)}%,var(--card2))` : ''}"></i>`; }).join('');
     const week = Array.from({ length: 7 }, (_, i) => S.log[shift(k, -i)]?.xp || 0).reduce((a, b) => a + b);
     return top('Perfil', `<button class="btn g" ${act('me')}>Editar</button>`) + `<div class="two"><div><section><h2 style="margin-bottom:12px">Ranks</h2><div class="ranks">${RANKS.map(r => `<div class="${n >= r[1] ? 'on' : ''}" style="--c:${r[2]}"><b class="num">${r[0]}</b>Nv. ${r[1]}</div>`).join('')}</div></section>
-<section class="sec"><div class="h"><h2>Últimas 8 semanas</h2><button class="lk" ${act('go', 'historico')}>Ver histórico</button></div><p class="soft" style="margin-bottom:10px">${week} XP em 7 dias</p><div class="heat" role="img" aria-label="XP por dia nas últimas 8 semanas">${cells}</div><div class="stats"><div><b class="num">${S.done}</b><small>missões feitas</small></div><div><b class="num">${S.best} ${S.best === 1 ? 'dia' : 'dias'}</b><small>melhor sequência</small></div><div><b class="num">${S.xp}</b><small>XP total</small></div></div></section></div>
+<section class="sec"><div class="h"><h2>Últimas 8 semanas</h2><button class="lk" ${act('go', 'historico')}>Ver histórico</button></div><p class="soft" style="margin-bottom:10px">${num(week, 0)} XP em 7 dias</p><div class="heat" role="img" aria-label="XP por dia nas últimas 8 semanas">${cells}</div><div class="stats"><div><b class="num">${S.done}</b><small>missões feitas</small></div><div><b class="num">${S.best} ${S.best === 1 ? 'dia' : 'dias'}</b><small>melhor sequência</small></div><div><b class="num">${num(S.xp, 0)}</b><small>XP total</small></div></div></section></div>
 <div><section><h2 style="margin-bottom:8px">Conquistas</h2><div class="ach">${ACH.map(a => `<div class="${S.ach[a[0]] ? 'on' : ''}">${ico('hex')}<span><b>${a[1]}</b><small>${a[2]}${S.ach[a[0]] ? ', obtida' : ''}</small></span></div>`).join('')}</div></section>
 <section class="sec"><div class="h"><h2>Seus dados</h2></div><p class="soft">${saveErr && !cloud ? 'Este navegador bloqueou a gravação. Copie um backup antes de sair.' : cloud ? 'Progresso salvo na sua conta e disponível nos seus aparelhos.' : 'Progresso salvo só neste aparelho. Copie um backup de vez em quando.'}</p><div class="act"><button class="btn g" ${act('backup')}>Backup</button><button class="btn d" ${act('reset')}>Recomeçar do zero</button></div></section></div></div>`;
   }
@@ -369,20 +429,76 @@ const field = (n, l, h) => `<label class="f" for="f-${n}">${l}${h}</label>`;
 const text = (n, l, v, x = '') => field(n, l, `<input id="f-${n}" name="${n}" value="${esc(v)}" maxlength="120" required autocomplete="off" ${x}>`);
 const pick = (n, l, o, v) => field(n, l, `<select id="f-${n}" name="${n}">${o.map(([k, t]) => `<option value="${k}" ${String(k) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>`);
 const nums = (n, l, v, a, b) => text(n, l, v, `type="number" inputmode="numeric" min="${a}" max="${b}" step="1"`);
+const subList = (k, o) => `<button type="button" class="btn g" style="margin-top:16px" ${act('hist', `${k}:${o.id}`)}>Ver e editar histórico</button><div class="row" style="margin-top:20px"><h3>Categorias</h3><button type="button" class="btn g add" ${act('sub', `${k}:${o.id}:`)} aria-label="Nova categoria">${ico('mais')}</button></div>${o.subs?.length ? `<ul class="list">${o.subs.map(c => `<li><button type="button" class="chk" ${act('sub', `${k}:${o.id}:${c.id}`)}><span class="t"><b>${esc(c.t)}</b></span><span class="p">${num(c.xp, 0)} XP</span><span class="ic">${ico('mais')}</span></button></li>`).join('')}</ul>` : '<p class="soft" style="margin-top:6px">Crie uma categoria e some XP nela.</p>'}`;
+const entryDay = x => parse(x.d).toLocaleDateString('pt-BR') + (x.h ? ` às ${x.h}` : '');
 const FORMS = {
+  /* v = tipo:dono. Lista os ganhos de um atributo ou de uma habilidade. */
+  hist(v) {
+    const [k, id] = v.split(':'), o = (k === 'attr' ? attr : skill)(id), l = o ? S.hist.filter(x => (k === 'attr' ? x.a : x.sk) === id) : [];
+    const rest = (o?.xp || 0) - l.reduce((t, x) => t + x.xp, 0);
+    return { h: `Histórico de ${esc(o?.t || '')}`, back: [k, id], ok: null, body: (l.length ? `<p class="soft">Toque em um ganho para editar ou excluir.</p><ul class="list">${l.map(x => `<li><button type="button" class="chk" ${act('entry', `${v}:${x.i}`)}><span class="t"><b>${esc(x.t)}</b><small>${entryDay(x)}</small></span><span class="p">+${num(x.xp, 0)} XP</span><span class="ic">${ico('edit')}</span></button></li>`).join('')}</ul>` : '<p class="empty">Nenhum ganho detalhado ainda.</p>')
+      + (rest > 0 ? `<p class="soft" style="margin-top:10px">Outros ${num(rest, 0)} XP são ganhos antigos, sem detalhe.</p>` : '') };
+  },
+  entry(v) {
+    const [k, id, i] = v.split(':'), find = () => S.hist.find(x => x.i === i), x = find(), /* Sem dono, veio da tela Histórico de XP. */ back = k ? ['hist', `${k}:${id}`] : null;
+    if (!x) return { h: 'Ganho não encontrado', back, ok: null, body: '<p class="soft">Este ganho não está mais no histórico.</p>' };
+    return { h: 'Editar ganho', del: 'Excluir', no: 'Cancelar', back, body: `<p>${esc(x.t)}</p><p class="soft">${entryDay(x)}</p>` + nums('gx', 'XP ganho', x.xp, 1, 1000000)
+      + `<p class="soft" style="margin-top:10px">A mudança também vale para o seu nível geral e tudo que recebeu este XP.${questAward(x) ? ' Excluir também desmarca a missão.' : ''}</p>`,
+      save(f) {
+        if (!find()) return 'Este ganho não está mais no histórico.';
+        change('Ganho atualizado', () => fixEntry(i, +f.get('gx')));
+        if (back) { open(...back); return true; }
+      },
+      rm: () => change('Ganho excluído', () => fixEntry(i, 0)) };
+  },
+  /* v = tipo:dono:categoria. O XP da categoria também conta para o dono, o nível geral e o histórico. */
+  sub(v) {
+    const [k, id, cid] = v.split(':'), own = () => (k === 'attr' ? attr : skill)(id), find = () => own()?.subs?.find(c => c.id === cid);
+    const o = own(), c = find(), last = c && S.hist.find(x => x.r === c.id), back = [k, id];
+    const earn = (p, x, xp, sign) => {
+      x.xp = Math.max(0, x.xp + sign * xp);
+      if (k === 'skill') p.xp = Math.max(0, p.xp + sign * xp);
+      gain(xp, coinsOf(xp), k === 'attr' ? id : p.a, key(), [x.id, `${x.t} (${p.t})`, k === 'skill' ? id : ''], sign);
+    };
+    return { h: c ? esc(c.t) : 'Nova categoria', del: c && 'Excluir', back, body: `<p class="soft">${c ? `${num(c.xp, 0)} XP nesta categoria. ` : ''}O XP somado aqui também conta para ${esc(o?.t || '')} e para o seu nível.</p>`
+      + text('t', 'Nome', c?.t || '').replace('maxlength="120"', 'maxlength="40"') + nums('gx', 'Somar XP (opcional)', '', 1, 1000000).replace(' required', ' placeholder="0"')
+      + (last ? `<button type="button" class="btn g" id="ux" style="margin-top:12px">Tirar o último ganho (${num(last.xp, 0)} XP)</button>` : ''),
+      save(f) {
+        const t = f.get('t').trim(), xp = +f.get('gx') || 0, p = own();
+        if (!p) return 'Este item não existe mais.';
+        if (p.subs?.some(x => x.id !== cid && x.t.toLowerCase() === t.toLowerCase())) return 'Já existe uma categoria com esse nome.';
+        change(xp ? `+${num(xp, 0)} XP em ${t}` : c ? 'Categoria atualizada' : 'Categoria criada', () => {
+          let x = find();
+          if (x) x.t = t; else (p.subs ||= []).push(x = { id: uid(), t, xp: 0 });
+          if (xp) earn(p, x, xp, 1);
+        });
+        open(...back); return true;
+      },
+      undo() {
+        const x = find(), w = x && S.hist.find(y => y.r === x.id);
+        if (w) change(`-${num(w.xp, 0)} XP em ${x.t}`, () => earn(own(), x, w.xp, -1));
+        open(...back);
+      },
+      rm: () => change('Categoria excluída, o XP ganho continua', () => { const p = own(); if (p) p.subs = (p.subs || []).filter(x => x.id !== cid); }) };
+  },
   quest(id) {
-    const o = S.quests.find(q => q.id === id), h = skill(id), day0 = /^\d{4}-\d\d-\d\d$/.test(id) ? id : '', q = o || { date: day0, t: h ? `${h.a === 'inteligencia' ? 'Estudar' : 'Treinar'} ${h.t}`.slice(0, 120) : '', a: h ? h.a : attr(id) ? id : S.attrs[0]?.id || '', xp: 50, type: day0 ? 'once' : 'daily', days: [0, 1, 2, 3, 4, 5, 6], sk: h ? h.id : '' };
-    return { h: o ? 'Editar missão' : 'Nova missão', del: o && 'Excluir', body: text('t', 'O que você vai fazer', q.t) + `<div class="pair">${pick('a', 'Atributo', attrOpts(), q.a)}${nums('xp', 'XP (5 a 500)', q.xp, 5, 500)}</div>` + pick('sk', 'Habilidade treinada', [['', 'Nenhuma'], ...S.skills.map(h => [h.id, esc(h.t)])], q.sk) + `<div class="pair">${pick('type', 'Repetição', [['daily', 'Diária'], ['weekly', 'Semanal'], ['monthly', 'Mensal'], ['once', 'Única']], q.type)}${nums('p', 'Prioridade (1 a 99)', q.p || '', 1, 99).replace(' required', ' placeholder="Sem número"')}</div>` + field('date', 'Data (opcional)', `<input type="date" id="f-date" name="date" value="${q.date || ''}" min="2020-01-01" max="2099-12-31">`) + '<p class="soft" id="dh" style="margin-top:5px"></p>' + `<div id="dw"><p class="soft" style="margin-top:14px">Dias da semana</p><div class="days">${DAYS.map((d, i) => `<label><input type="checkbox" id="f-d${i}" name="days" value="${i}" aria-label="${DAYN[i]}" ${q.days.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div>${nums('rep', 'Vezes por dia (cada vez dá o XP da missão)', q.rep || 1, 1, 20)}</div>`,
+    const o = S.quests.find(q => q.id === id), h = skill(id), day0 = /^\d{4}-\d\d-\d\d$/.test(id) ? id : '', q = o || { date: day0, t: h ? `${h.a === 'inteligencia' ? 'Estudar' : 'Treinar'} ${h.t}`.slice(0, 120) : '', a: h ? h.a : attr(id) ? id : S.attrs[0]?.id || '', xp: 10, type: day0 ? 'once' : 'daily', days: [0, 1, 2, 3, 4, 5, 6], sk: h ? h.id : '' };
+    const gains = () => S.hist.filter(x => x.q && x.r === id), won = gains().reduce((t, x) => t + x.xp, 0);
+    return { h: o ? 'Editar missão' : 'Nova missão', del: o && 'Excluir', body: text('t', 'O que você vai fazer', q.t) + `<div class="pair">${pick('a', 'Atributo', attrOpts(), q.a)}${nums('xp', 'XP (1 a 1 milhão)', q.xp, 1, 1000000)}</div>` + pick('sk', 'Habilidade treinada', [['', 'Nenhuma'], ...S.skills.map(h => [h.id, esc(h.t)])], q.sk) + `<div class="pair">${pick('type', 'Repetição', [['daily', 'Diária'], ['weekly', 'Semanal'], ['monthly', 'Mensal'], ['once', 'Única']], q.type)}${nums('p', 'Prioridade (1 a 99)', q.p || '', 1, 99).replace(' required', ' placeholder="Sem número"')}</div>` + field('date', 'Data (opcional)', `<input type="date" id="f-date" name="date" value="${q.date || ''}" min="2020-01-01" max="2099-12-31">`) + '<p class="soft" id="dh" style="margin-top:5px"></p>' + `<div id="dw"><p class="soft" style="margin-top:14px">Dias da semana</p><div class="days">${DAYS.map((d, i) => `<label><input type="checkbox" id="f-d${i}" name="days" value="${i}" aria-label="${DAYN[i]}" ${q.days.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div>${nums('rep', 'Vezes por dia (cada vez dá o XP da missão)', q.rep || 1, 1, 20)}</div>` + (won ? `<p class="soft" style="margin-top:14px">Excluir também tira os ${num(won, 0)} XP que esta missão já deu.</p>` : ''),
       save(f) {
         const days = f.getAll('days').map(Number), type = f.get('type');
         if (type === 'daily' && !days.length) return 'Escolha pelo menos um dia da semana.';
         const n = { t: f.get('t').trim(), a: f.get('a'), xp: +f.get('xp'), type, days, sk: f.get('sk'), p: +f.get('p') || 0, rep: +f.get('rep') || q.rep || 1, date: f.get('date') || '' };
         change(o ? 'Missão atualizada' : 'Missão criada', () => { const x = S.quests.find(q => q.id === id); x ? Object.assign(x, n) : S.quests.push({ id: uid(), last: '', awards: [], ...n }); });
-      }, rm: () => change('Missão excluída', () => { S.quests = S.quests.filter(q => q.id !== id); }) };
+      }, rm: () => change(`Missão excluída${won ? `, -${num(won, 0)} XP` : ''}`, () => {
+        S.quests = S.quests.filter(q => q.id !== id);
+        gains().forEach(x => fixEntry(x.i, 0));
+        if (S.log[key()]?.b && !today().every(isDone) || !today().length) bonus();
+      }) };
   },
   goal(id) {
-    const o = S.goals.find(b => b.id === id), b = o || { t: '', a: '', xp: 300, steps: [] };
-    return { h: o ? 'Editar chefe' : 'Novo chefe', del: o && 'Excluir', body: text('t', 'Meta grande', b.t) + `<div class="pair">${pick('a', 'Atributo', attrOpts(), b.a)}${nums('xp', 'XP da vitória', b.xp, 50, 2000)}</div>` + (o?.won ? '' : field('steps', 'Etapas, uma por linha', `<textarea id="f-steps" name="steps" required>${esc(b.steps.map(s => s.t).join('\n'))}</textarea>`)),
+    const o = S.goals.find(b => b.id === id), b = o || { t: '', a: '', xp: 60, steps: [] };
+    return { h: o ? 'Editar chefe' : 'Novo chefe', del: o && 'Excluir', body: text('t', 'Meta grande', b.t) + `<div class="pair">${pick('a', 'Atributo', attrOpts(), b.a)}${nums('xp', 'XP da vitória', b.xp, 10, 400)}</div>` + (o?.won ? '' : field('steps', 'Etapas, uma por linha', `<textarea id="f-steps" name="steps" required>${esc(b.steps.map(s => s.t).join('\n'))}</textarea>`)),
       save(f) {
         const old = [...b.steps], steps = o?.won ? old : (f.get('steps') || '').split('\n').map(s => s.trim().slice(0, 120)).filter(Boolean).slice(0, 50).map(t => { const i = old.findIndex(s => s.t === t); return { t, d: i >= 0 && old.splice(i, 1)[0].d }; });
         if (!steps.length) return 'Escreva pelo menos uma etapa.';
@@ -393,32 +509,33 @@ const FORMS = {
   },
   skill(id) {
     const o = skill(id), l = o && slvl(o), q = o ? S.quests.filter(x => x.sk === id) : [];
-    return { h: o ? esc(o.t) : 'Nova habilidade', del: o && 'Excluir', body: (o ? `<div class="row" style="margin:12px 0 4px"><b class="num" style="font-size:34px;color:var(--pale)">Nv. ${p2(l.n)}</b><span class="soft">${grade(l.n)} · ${l.cur} / ${l.need} XP</span></div><div class="bar"><i style="width:${l.pc}%"></i></div><p class="soft" style="margin-top:14px">${q.length ? `Treinada por: ${q.map(x => esc(x.t)).join(', ')}.` : 'Nenhuma missão treina esta habilidade ainda.'}</p><button type="button" class="btn" id="nq" style="margin-top:10px">Criar missão de treino</button>` : '<p class="soft">Depois, ligue missões a ela para ganhar XP.</p>')
+    return { h: o ? esc(o.t) : 'Nova habilidade', del: o && 'Excluir', body: (o ? `<div class="row" style="margin:12px 0 4px"><b class="num" style="font-size:34px;color:var(--pale)">${attrN(o)}</b><span class="soft">${grade(l.n)} · ${l.cur} / ${l.need} XP</span></div><div class="bar"><i style="width:${l.pc}%"></i></div>${subList('skill', o)}<p class="soft" style="margin-top:14px">${q.length ? `Treinada por: ${q.map(x => esc(x.t)).join(', ')}.` : 'Nenhuma missão treina esta habilidade ainda.'}</p><button type="button" class="btn" id="nq" style="margin-top:10px">Criar missão de treino</button>` : '<p class="soft">Depois, ligue missões a ela para ganhar XP.</p>')
       + text('t', 'Nome', o?.t || '', 'placeholder="Ex.: Inglês, vendas, oratória"').replace('maxlength="120"', 'maxlength="60"') + pick('a', 'Atributo', attrOpts(), o ? o.a : attr('inteligencia') ? 'inteligencia' : ''),
       save(f) { const n = { t: f.get('t').trim(), a: f.get('a') }; change(o ? 'Habilidade atualizada' : 'Habilidade criada', () => { const x = skill(id); x ? Object.assign(x, n) : S.skills.push({ id: uid(), xp: 0, ...n }); }); },
       rm: () => change('Habilidade excluída', () => { S.skills = S.skills.filter(h => h.id !== id); S.quests.forEach(x => { if (x.sk === id) x.sk = ''; }); }) };
   },
-  me: () => ({ h: 'Seu personagem', body: text('t', 'Nome', S.name, 'maxlength="30"').replace('maxlength="120"', '') + text('cls', 'Classe', S.cls, 'list="cl"').replace('maxlength="120"', 'maxlength="30"') + `<datalist id="cl">${['Empresário', 'Atleta', 'Estudioso', 'Criador', 'Líder', 'Guardião'].map(c => `<option value="${c}">`).join('')}</datalist>`, save(f) { change('Perfil atualizado', () => { S.name = f.get('t').trim(); S.cls = f.get('cls').trim(); }); } }),
+  me: () => ({ h: 'Seu personagem', body: text('t', 'Nome', S.name, 'maxlength="30"').replace('maxlength="120"', ''), save(f) { change('Perfil atualizado', () => { S.name = f.get('t').trim(); }); } }),
   attr(id) {
-    const o = attr(id), l = o && slvl(o), q = o ? S.quests.filter(x => x.a === id) : [];
-    return { h: o ? esc(o.t) : 'Novo atributo', del: o && 'Excluir', body: (o ? `<div class="row" style="margin:12px 0 4px"><b class="num" style="font-size:34px;color:var(--pale)">Nv. ${p2(l.n)}</b><span class="soft">${l.cur} / ${l.need} XP</span></div><div class="bar"><i style="width:${l.pc}%"></i></div><p class="soft" style="margin-top:14px">${q.length ? `Treinado por: ${q.map(x => esc(x.t)).join(', ')}.` : 'Nenhuma missão treina este atributo ainda.'}</p><button type="button" class="btn" id="nq" style="margin-top:10px">Nova missão</button>` : '<p class="soft">Depois, crie ou edite missões e escolha este atributo para ele ganhar XP.</p>')
+    const o = attr(id), l = o && pts(o), q = o ? S.quests.filter(x => x.a === id) : [];
+    return { h: o ? esc(o.t) : 'Novo atributo', del: o && 'Excluir', body: (o ? `<div class="row" style="margin:12px 0 4px"><b class="num" style="font-size:34px;color:var(--pale)">${attrN(o)}</b><span class="soft">${l.cur} / ${l.need} XP</span></div><div class="bar"><i style="width:${l.pc}%"></i></div>${subList('attr', o)}<p class="soft" style="margin-top:14px">${q.length ? `Treinado por: ${q.map(x => esc(x.t)).join(', ')}.` : 'Nenhuma missão treina este atributo ainda.'}</p>${isLuck(o) ? '<p class="soft" style="margin-top:6px">Ganha 1 ponto a cada R$ 10.000 do Gold e 1 a cada 10 XP.</p>' : ''}<button type="button" class="btn" id="nq" style="margin-top:10px">Nova missão</button>` : '<p class="soft">Depois, crie ou edite missões e escolha este atributo para ele ganhar XP.</p>')
       + text('t', 'Nome', o?.t || '', 'placeholder="Ex.: Resistência, foco, carisma"').replace('maxlength="120"', 'maxlength="30"'),
       save(f) {
         const t = f.get('t').trim();
         if (S.attrs.some(a => a.id !== id && a.t.toLowerCase() === t.toLowerCase())) return 'Já existe um atributo com esse nome.';
-        change(o ? 'Atributo atualizado' : 'Atributo criado', () => { const x = attr(id); x ? x.t = t : S.attrs.push({ id: uid(), t, xp: 0 }); });
+        change(o ? 'Atributo atualizado' : 'Atributo criado', () => { const x = attr(id); x ? x.t = t : S.attrs.push({ id: uid(), t, xp: 0, m: 0 }); });
       }, rm: () => change('Atributo excluído', () => { S.attrs = S.attrs.filter(a => a.id !== id); [...S.quests, ...S.goals, ...S.skills].forEach(x => { if (x.a === id) x.a = ''; }); }) };
   },
   backup: () => ({ h: 'Backup', ok: 'Restaurar', body: `<p class="soft">Copie este texto e guarde nas suas notas. Para restaurar, cole um backup aqui.</p>` + field('raw', 'Texto do backup', `<textarea id="f-raw" name="raw" required spellcheck="false">${esc(JSON.stringify(S))}</textarea>`) + `<button type="button" class="btn g" id="cp" style="margin-top:12px">Copiar</button>`,
     save(f) { let r; try { r = norm(JSON.parse(f.get('raw'))); } catch { } if (!r) return 'Esse texto não é um backup válido.'; const at = S.at; change('Backup restaurado', () => { S = r; S.at = at; }); } }),
-  reset: () => ({ h: 'Recomeçar do zero?', ok: 'Apagar e recomeçar', body: '<p>Nível, missões, atributos, habilidades e conquistas voltam ao início. Você pode desfazer logo em seguida.</p>', save() { const { name, cls, at, accounts, hide } = S; change('Tudo recomeçado', () => { S = { ...seed(), name, cls, at, accounts, hide }; }); } })
+  reset: () => ({ h: 'Recomeçar do zero?', ok: 'Apagar e recomeçar', body: '<p>Nível, missões, atributos, habilidades e conquistas voltam ao início. Você pode desfazer logo em seguida.</p>', save() { const { name, cls, at, accounts, hide, hideq, hidea, hideh } = S; change('Tudo recomeçado', () => { S = { ...seed(), name, cls, at, accounts, hide, hideq, hidea, hideh }; }); } })
 };
 const open = (k, v) => {
   const f = FORMS[k](v), d = $('ed'); editing = [k, v];
-  d.innerHTML = `<form id="ef"><h2 id="edh">${f.h}</h2>${f.body}<p id="er" role="alert" style="color:var(--red);margin-top:10px"></p><div class="act">${f.del ? `<button type="button" class="btn d" id="rm">${f.del}</button>` : ''}<button type="button" class="btn g" id="cx">Fechar</button><button class="btn">${f.ok || 'Salvar'}</button></div></form>`;
+  d.innerHTML = `<form id="ef"><h2 id="edh">${f.h}</h2>${f.body}<p id="er" role="alert" style="color:var(--red);margin-top:10px"></p><div class="act">${f.del ? `<button type="button" class="btn d" id="rm">${f.del}</button>` : ''}<button type="button" class="btn g" id="cx">${f.no || (f.back ? 'Voltar' : 'Fechar')}</button>${f.ok === null ? '' : `<button class="btn">${f.ok || 'Salvar'}</button>`}</div></form>`;
   const ty = $('f-type'); if (ty) (ty.onchange = () => { $('f-rep').disabled = $('dw').hidden = ty.value !== 'daily'; $('dh').textContent = { daily: 'A missão começa a aparecer nesta data.', weekly: 'Repete toda semana neste mesmo dia.', monthly: 'Repete todo mês neste mesmo dia.', once: 'O dia em que você quer fazer.' }[ty.value]; })();
-  $('cx').onclick = () => d.close();
-  if ($('rm')) $('rm').onclick = () => { d.close(); f.rm(); };
+  $('cx').onclick = () => f.back ? open(...f.back) : d.close();
+  if ($('rm')) $('rm').onclick = () => { if (f.back) { f.rm(); open(...f.back); } else { d.close(); f.rm(); } };
+  if ($('ux')) $('ux').onclick = f.undo;
   if ($('nq')) $('nq').onclick = () => open('quest', v);
   if ($('cp')) $('cp').onclick = async () => { try { await navigator.clipboard.writeText($('f-raw').value); $('cp').textContent = 'Copiado'; } catch { $('f-raw').select(); $('cp').textContent = 'Selecionado, agora copie'; } };
   $('ef').onsubmit = e => {
@@ -432,22 +549,49 @@ const open = (k, v) => {
 $('ed').addEventListener('close', () => { editing = null; });
 
 /* ---------- Ações ---------- */
+const fromQuest = (id, xp) => { const t = attr(id); if (t) t.m = Math.max(0, (t.m || 0) + xp); };
+const bonus = () => {
+  const t = today(), l = day(key()), full = t.length > 0 && t.every(isDone);
+  if (full === !!l.b) return;
+  /* O bônus pode ter sido editado ou excluído no histórico: tira só o que ainda está lá. */
+  const w = S.hist.find(x => x.r === 'bonus' && x.d === key()), xp = full ? BONUS : w?.xp;
+  if (xp) gain(xp, coinsOf(xp), '', key(), ['bonus', 'Bônus do dia perfeito'], full ? 1 : -1);
+  l.b = full ? 1 : 0;
+};
+/* A marcação da missão que corresponde a este ganho, se ainda for a atual: [missão, posição em awards]. */
+const questAward = x => {
+  const q = x.q && S.quests.find(y => y.id === x.r); if (!q || !q.last) return null;
+  const j = S.hist.filter(y => y.r === q.id && y.d === q.last).indexOf(x), n = q.awards.length - 1 - j;
+  return j >= 0 && n >= 0 ? [q, n] : null;
+};
+/* Corrige um ganho do histórico e tudo que o recebeu; xp 0 exclui. */
+const fixEntry = (i, xp) => {
+  const x = S.hist.find(y => y.i === i); if (!x) return;
+  const dx = xp - x.xp, w = questAward(x), sum = (o, f = 'xp') => { if (o) o[f] = Math.max(0, (o[f] || 0) + dx); };
+  for (const o of [attr(x.a), skill(x.sk)]) { sum(o); if (x.q) sum(o, 'm'); }
+  for (const o of [...S.attrs, ...S.skills]) sum(o.subs?.find(c => c.id === x.r));
+  sum(S); sum(day(x.d)); S.coins += dx;
+  if (xp) { x.xp = xp; if (w) { const a = w[0].awards[w[1]]; a.xp = xp; a.c = coinsOf(xp); } return; }
+  S.hist.splice(S.hist.indexOf(x), 1);
+  if (x.q) S.done = Math.max(0, S.done - 1);
+  dropAch(S);
+  if (w) { w[0].awards.splice(w[1], 1); if (!w[0].awards.length) w[0].last = ''; bonus(); }
+};
 const mark = (q, undoing) => {
   const c = count(q), n = times(q), h = skill(undoing ? q.awards.at(-1).sk : q.sk), h0 = h && slvl(h).n;
-  change(undoing ? (n > 1 ? `Uma vez a menos: ${c - 1} de ${n}` : 'Missão desmarcada') : `${n > 1 ? `${c + 1} de ${n}: ` : ''}+${q.xp} XP${q.a ? ` em ${attr(q.a).t}` : ''}`, () => {
+  change(undoing ? (n > 1 ? `Uma vez a menos: ${c - 1} de ${n}` : 'Missão desmarcada') : `${n > 1 ? `${c + 1} de ${n}: ` : ''}+${num(q.xp, 0)} XP${q.a ? ` em ${attr(q.a).t}` : ''}`, () => {
     if (undoing) {
       const w = q.awards.pop();
-      if (h) h.xp = Math.max(0, h.xp - w.xp);
-      gain(w.xp, w.c, w.a, q.last, [q.id, q.t], -1); S.done = Math.max(0, S.done - 1);
+      if (h) { h.xp = Math.max(0, h.xp - w.xp); h.m = Math.max(0, (h.m || 0) - w.xp); }
+      gain(w.xp, w.c, w.a, q.last, [q.id, q.t], -1); fromQuest(w.a, -w.xp); S.done = Math.max(0, S.done - 1);
       if (!q.awards.length) q.last = '';
     } else {
       if (!c) q.awards = [];
       q.last = key(); q.awards.push({ xp: q.xp, c: coinsOf(q.xp), a: q.a, sk: h ? h.id : '' });
-      if (h) h.xp += q.xp;
-      gain(q.xp, coinsOf(q.xp), q.a, q.last, [q.id, q.t]); S.done++;
+      if (h) { h.xp += q.xp; h.m = (h.m || 0) + q.xp; }
+      gain(q.xp, coinsOf(q.xp), q.a, q.last, [q.id, q.t, h ? h.id : '', 1]); fromQuest(q.a, q.xp); S.done++;
     }
-    const t = today(), l = day(key()), full = t.length > 0 && t.every(isDone);
-    if (full !== !!l.b) { gain(BONUS, coinsOf(BONUS), '', key(), ['bonus', 'Bônus do dia perfeito'], full ? 1 : -1); l.b = full ? 1 : 0; }
+    bonus();
     if (h && slvl(h).n > h0) return `${h.t} subiu para o nível ${slvl(h).n}`;
   });
 };
@@ -468,6 +612,9 @@ const DO = {
   },
   days() { shownDays += 30; render(); },
   gold() { gbusy = true; gmsg = ''; render(); mcp.callTool(...ask(), { cache: { refresh: true } }).then(goldRead, goldFail); },
+  hidea() { S.hidea = !S.hidea; S.at = Math.max(Date.now(), S.at + 1); undo = null; $('toast').hidden = true; keep(); push(); render(); },
+  hideh() { S.hideh = !S.hideh; S.at = Math.max(Date.now(), S.at + 1); undo = null; $('toast').hidden = true; keep(); push(); render(); },
+  hideq() { S.hideq = !S.hideq; S.at = Math.max(Date.now(), S.at + 1); undo = null; $('toast').hidden = true; keep(); push(); render(); },
   hide() { S.hide = !S.hide; S.at = Math.max(Date.now(), S.at + 1); undo = null; $('toast').hidden = true; keep(); push(); render(); },
   toggle(id) { const q = S.quests.find(x => x.id === id); mark(q, isDone(q)); },
   less(id) { mark(S.quests.find(x => x.id === id), true); },
@@ -492,7 +639,7 @@ setInterval(tick, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 
 const start = d => {
-  if (d && Object.hasOwn(SCREENS, d.view)) view = d.view;
+  if (d && Object.hasOwn(SCREENS, d.view) && d.view !== 'chefes') view = d.view;
   roll(); connect(); goldStart();
   if (d?.ed && Object.hasOwn(FORMS, d.ed[0])) {
     open(...d.ed);
