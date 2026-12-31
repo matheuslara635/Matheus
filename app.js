@@ -169,6 +169,12 @@ const goldStart = async () => {
   if (!mcp) return goldFail();
   mcp.watchTool(...ask(), ev => ev.type === 'data' ? goldRead(ev.result) : goldFail(ev.error), { refetchInterval: 600000 });
 };
+/* Uma linha no Status; o cartão completo fica na aba Gold. */
+const goldLine = () => {
+  if (!CFG && !G) return '';
+  const show = G && !S.hide;
+  return `<button class="gline" ${act('go', 'gold')}>${ico('gold')}<span>Gold</span><b class="num">${!G ? (gbusy ? 'Lendo planilha' : 'Sem valor') : show ? num(G.v / 100) : '••••••'}</b>${show && CFG?.goal ? `<span class="num">${num(G.v / CFG.goal)}%</span>` : ''}${ico('dir')}</button>`;
+};
 const goldCard = () => {
   if (!CFG && !G) return '';
   const goal = CFG?.goal, pc = goal && G ? G.v / goal : 0, show = G && !S.hide;
@@ -321,16 +327,13 @@ const calendar = () => {
 };
 const SCREENS = {
   status() {
-    const l = lvl(), r = rank(l.n), t = today(), d = t.filter(isDone).length, w = byPrio(S.quests.filter(q => q.type !== 'daily' && !isDone(q) && target(q) <= shift(key(), 7))), st = streak();
-    return `<div class="hero">${gate()}<div class="who"><div><h1>${esc(S.name)}</h1><p class="cls">${S.cls ? `Classe: ${esc(S.cls)}<br>` : ''}Rank ${r[0]}, ${r[3]}</p></div><div class="lv"><small>Nível</small><b class="num">${p2(l.n)}</b></div></div></div>
-<div class="two"><div><div class="xp"><div><span class="soft">Experiência</span><span class="num">${l.cur} / ${l.need} XP</span></div><div class="bar" role="progressbar" aria-label="Experiência" aria-valuenow="${Math.round(l.pc)}"><i style="width:${l.pc}%"></i></div><button class="lk" ${act('go', 'historico')}>Ver histórico de XP</button></div>
-<div class="stats"><div><b class="num">${st} ${st === 1 ? 'dia' : 'dias'}</b><small>de sequência</small></div><div><b class="num">${S.bosses}</b><small>chefes vencidos</small></div></div>
-${goldCard()}
-<section class="sec"><div class="h"><h2>Atributos</h2><button class="btn g" ${act('attr')}>Novo</button></div>${S.attrs.length ? `<div class="attrs">${S.attrs.map(a => { const x = slvl(a); return `<button ${act('attr', a.id)}><span class="n">${attrIco(a.id)}<span>${esc(a.t)}</span></span><b class="num">Nv. ${p2(x.n)}</b><div class="bar s"><i style="width:${x.pc}%"></i></div></button>`; }).join('')}</div>` : '<p class="empty">Crie um atributo que você quer evoluir.</p>'}</section>
-<section class="sec"><div class="h"><h2>Habilidades</h2><button class="btn g" ${act('skill')}>Nova</button></div>${S.skills.length ? `<ul class="list skills">${S.skills.map(h => { const x = slvl(h); return `<li><button ${act('skill', h.id)}>${attrIco(h.a)}<span class="t"><span class="row"><b>${esc(h.t)}</b><span class="num">Nv. ${p2(x.n)}</span></span><span class="row"><small>${grade(x.n)}</small><small>${x.cur} / ${x.need} XP</small></span><span class="bar s"><i style="width:${x.pc}%"></i></span></span></button></li>`; }).join('')}</ul>` : '<p class="empty">Crie uma habilidade que você quer dominar.</p>'}</section></div>
-<div><section class="sec"><div class="h"><h2>Missões diárias</h2><span class="soft">${d} de ${t.length} concluídas</span></div>${list(t, false, 'Nenhuma missão para hoje. Crie uma na aba Missões.')}
-${t.length ? `<p class="soft" style="margin-top:8px">${d === t.length ? `Dia perfeito. Bônus de ${BONUS} XP recebido.` : `Conclua todas para ganhar um bônus de ${BONUS} XP. Metade já mantém a sequência.`}</p>` : ''}</section>
-${w.length ? `<section class="sec"><div class="h"><h2>Outras missões</h2></div>${list(w, false)}</section>` : ''}</div></div>`;
+    const l = lvl(), t = today(), d = t.filter(isDone).length, st = streak();
+    const all = byPrio([...t, ...S.quests.filter(q => q.type !== 'daily' && !isDone(q) && target(q) <= shift(key(), 7))]);
+    return `<div class="hero">${gate()}<div class="who"><div><h1>${esc(S.name)}</h1><p class="cls">${S.cls ? `${esc(S.cls)}, ` : ''}Rank ${rank(l.n)[0]}<br>${st} ${st === 1 ? 'dia' : 'dias'} de sequência</p></div><div class="lv"><small>Nível</small><b class="num">${p2(l.n)}</b></div></div></div>
+<div class="day1"><div class="xp"><div><span class="soft">Experiência</span><span class="num">${l.cur} / ${l.need} XP</span></div><div class="bar" role="progressbar" aria-label="Experiência" aria-valuenow="${Math.round(l.pc)}"><i style="width:${l.pc}%"></i></div></div>
+<section><div class="h row"><h2>Missões de hoje</h2>${t.length ? `<span class="soft">${d} de ${t.length} diárias</span>` : ''}</div>${list(all, false, 'Nenhuma missão para hoje. Crie uma na aba Missões.')}
+${t.length ? `<p class="soft" style="margin-top:8px">${d === t.length ? `Dia perfeito. Bônus de ${BONUS} XP recebido.` : `Faça todas as diárias e ganhe +${BONUS} XP.`}</p>` : ''}</section>
+${goldLine()}</div>`;
   },
   missoes() {
     const by = t => byPrio(S.quests.filter(q => q.type === t));
@@ -359,7 +362,7 @@ ${b.won ? `<button class="btn g" style="margin:14px 0 8px" ${act('revive', b.id)
     for (const x of S.hist) (by[x.d] ||= []).push(x);
     const name = d => d === k ? 'Hoje' : d === shift(k, -1) ? 'Ontem' : parse(d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', ...(d.slice(0, 4) === k.slice(0, 4) ? {} : { year: 'numeric' }) });
     const line = (t, h, xp) => `<li class="row"><span>${esc(t)}${h ? `<br><small>${h}</small>` : ''}</span><span class="p">+${xp} XP</span></li>`;
-    return top('Histórico de XP', `<button class="btn g" ${act('go', 'status')}>Voltar</button>`) + `<div class="stats" style="margin-top:0">${[[sum(1), 'hoje'], [sum(7), 'em 7 dias'], [S.xp, 'no total']].map(([x, t]) => `<div><b class="num">${x}</b><small>${t}</small></div>`).join('')}</div>
+    return top('Histórico de XP', `<button class="btn g" ${act('go', 'perfil')}>Voltar</button>`) + `<div class="stats" style="margin-top:0">${[[sum(1), 'hoje'], [sum(7), 'em 7 dias'], [S.xp, 'no total']].map(([x, t]) => `<div><b class="num">${x}</b><small>${t}</small></div>`).join('')}</div>
 ${days.slice(0, shownDays).map(d => { const l = by[d] || [], rest = S.log[d].xp - l.reduce((t, x) => t + x.xp, 0); return `<section class="sec day"><div class="h"><h2>${name(d)}</h2><span class="num">+${S.log[d].xp} XP</span></div><ul class="list">${l.map(x => line(x.t, x.h, x.xp)).join('')}${rest > 0 ? line(l.length ? 'Outros ganhos, sem detalhe' : 'Total do dia, sem detalhe', '', rest) : ''}</ul></section>`; }).join('') || '<p class="empty sec">Conclua uma missão e o XP ganho aparece aqui.</p>'}
 ${days.length > shownDays ? `<button class="btn g" style="margin-top:20px" ${act('days')}>Mostrar dias anteriores</button>` : ''}`;
   },
@@ -367,7 +370,9 @@ ${days.length > shownDays ? `<button class="btn g" style="margin-top:20px" ${act
     const n = lvl().n, k = key(), mx = Math.max(300, ...Object.values(S.log).map(l => l.xp));
     const cells = Array.from({ length: 56 }, (_, i) => { const d = shift(k, i - 55), x = S.log[d]?.xp || 0, t = `${parse(d).toLocaleDateString('pt-BR')}: ${x} XP`; return `<i title="${t}" style="${x ? `background:color-mix(in srgb,var(--aura) ${25 + Math.round(x / mx * 75)}%,var(--card2))` : ''}"></i>`; }).join('');
     const week = Array.from({ length: 7 }, (_, i) => S.log[shift(k, -i)]?.xp || 0).reduce((a, b) => a + b);
-    return top('Perfil', `<button class="btn g" ${act('me')}>Editar</button>`) + `<div class="two"><div><section><h2 style="margin-bottom:12px">Ranks</h2><div class="ranks">${RANKS.map(r => `<div class="${n >= r[1] ? 'on' : ''}" style="--c:${r[2]}"><b class="num">${r[0]}</b>Nv. ${r[1]}</div>`).join('')}</div></section>
+    return top('Perfil', `<button class="btn g" ${act('me')}>Editar</button>`) + `<div class="two"><div><section><div class="h"><h2>Atributos</h2><button class="btn g" ${act('attr')}>Novo</button></div>${S.attrs.length ? `<div class="attrs">${S.attrs.map(a => { const x = slvl(a); return `<button ${act('attr', a.id)}><span class="n">${attrIco(a.id)}<span>${esc(a.t)}</span></span><b class="num">Nv. ${p2(x.n)}</b><div class="bar s"><i style="width:${x.pc}%"></i></div></button>`; }).join('')}</div>` : '<p class="empty">Crie um atributo que você quer evoluir.</p>'}</section>
+<section class="sec"><div class="h"><h2>Habilidades</h2><button class="btn g" ${act('skill')}>Nova</button></div>${S.skills.length ? `<ul class="list skills">${S.skills.map(h => { const x = slvl(h); return `<li><button ${act('skill', h.id)}>${attrIco(h.a)}<span class="t"><span class="row"><b>${esc(h.t)}</b><span class="num">Nv. ${p2(x.n)}</span></span><span class="row"><small>${grade(x.n)}</small><small>${x.cur} / ${x.need} XP</small></span><span class="bar s"><i style="width:${x.pc}%"></i></span></span></button></li>`; }).join('')}</ul>` : '<p class="empty">Crie uma habilidade que você quer dominar.</p>'}</section>
+<section class="sec"><h2 style="margin-bottom:12px">Ranks</h2><div class="ranks">${RANKS.map(r => `<div class="${n >= r[1] ? 'on' : ''}" style="--c:${r[2]}"><b class="num">${r[0]}</b>Nv. ${r[1]}</div>`).join('')}</div></section>
 <section class="sec"><div class="h"><h2>Últimas 8 semanas</h2><button class="lk" ${act('go', 'historico')}>Ver histórico</button></div><p class="soft" style="margin-bottom:10px">${week} XP em 7 dias</p><div class="heat" role="img" aria-label="XP por dia nas últimas 8 semanas">${cells}</div><div class="stats"><div><b class="num">${S.done}</b><small>missões feitas</small></div><div><b class="num">${S.best} ${S.best === 1 ? 'dia' : 'dias'}</b><small>melhor sequência</small></div><div><b class="num">${S.xp}</b><small>XP total</small></div></div></section></div>
 <div><section><h2 style="margin-bottom:8px">Conquistas</h2><div class="ach">${ACH.map(a => `<div class="${S.ach[a[0]] ? 'on' : ''}">${ico('hex')}<span><b>${a[1]}</b><small>${a[2]}${S.ach[a[0]] ? ', obtida' : ''}</small></span></div>`).join('')}</div></section>
 <section class="sec"><div class="h"><h2>Seus dados</h2></div><p class="soft">${saveErr && !cloud ? 'Este navegador bloqueou a gravação. Copie um backup antes de sair.' : cloud ? 'Progresso salvo na sua conta e disponível nos seus aparelhos.' : 'Progresso salvo só neste aparelho. Copie um backup de vez em quando.'}</p><div class="act"><button class="btn g" ${act('backup')}>Backup</button><button class="btn d" ${act('reset')}>Recomeçar do zero</button></div></section></div></div>`;
@@ -378,7 +383,7 @@ const render = () => {
   shown = key();
   document.documentElement.style.setProperty('--aura', rank(lvl().n)[2]);
   $('app').innerHTML = SCREENS[view]();
-  $('nav').innerHTML = Object.entries(VIEWS).map(([v, n]) => `<button ${act('go', v)} ${v === (view === 'historico' ? 'status' : view) ? 'aria-current="page"' : ''}>${ico(v)}${n}</button>`).join('');
+  $('nav').innerHTML = Object.entries(VIEWS).map(([v, n]) => `<button ${act('go', v)} ${v === (view === 'historico' ? 'perfil' : view) ? 'aria-current="page"' : ''}>${ico(v)}${n}</button>`).join('');
   if (fa) [...document.querySelectorAll('[data-a]')].find(e => e.dataset.a === fa && e.dataset.v === fv)?.focus({ preventScroll: true });
 };
 
