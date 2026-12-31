@@ -35,7 +35,7 @@ const RANKS = [['E', 1, '#4d8dff', 'Iniciante'], ['D', 5, '#35c3ea', 'Aprendiz']
 const VIEWS = { status: 'Status', missoes: 'Missões', chefes: 'Chefes', loja: 'Loja', perfil: 'Perfil' };
 const DAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'], DAYN = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const cents = s => {
-  s = String(s).replace(/R\$|\s/g, '');
+  s = String(s).replace(/R\$|\s/g, '').replace(/^\((.+)\)$/, '-$1');
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
   else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
   return /^-?\d+(\.\d{0,2})?$/.test(s) ? Math.round(s * 100) : NaN;
@@ -126,7 +126,7 @@ const connect = async () => {
 /* ---------- Gold: total lido de uma planilha (ver README) ---------- */
 const GK = 'evolucao-gold', CFG = window.GOLD;
 let G = null, gmsg = '', mcp = null, gbusy = false;
-try { const g = JSON.parse(localStorage.getItem(GK)); if (Number.isFinite(g?.v)) G = { v: g.v, d: String(g.d || '') }; } catch { }
+try { const g = JSON.parse(localStorage.getItem(GK)); if (Number.isFinite(g?.v) && (!CFG || g.l === CFG.label)) G = { v: g.v, d: String(g.d || ''), l: g.l }; } catch { }
 const ask = () => ['Google Sheets', 'get_values', { spreadsheetId: CFG.id, range: CFG.range }];
 const goldRead = res => {
   let p = res?.payload;
@@ -136,8 +136,8 @@ const goldRead = res => {
   for (const row of rows) {
     const i = row.findIndex(c => low(c) === low(CFG.label)), v = i < 0 ? NaN : cents(row[i + 1] ?? '');
     if (!Number.isFinite(v)) continue;
-    const d = rows.flat().map(c => /Posição em (\d\d\/\d\d\/\d{4})/.exec(c)?.[1]).find(Boolean) || '';
-    G = { v, d }; gmsg = '';
+    const at = new Date(res.cache?.storedAt || Date.now());
+    G = { v, d: `${p2(at.getDate())}/${p2(at.getMonth() + 1)} às ${p2(at.getHours())}:${p2(at.getMinutes())}`, l: CFG.label }; gmsg = '';
     try { localStorage.setItem(GK, JSON.stringify(G)); } catch { }
     return goldDraw();
   }
@@ -156,7 +156,7 @@ const goldStart = async () => {
   if (!mcp) return goldFail();
   mcp.watchTool(...ask(), ev => ev.type === 'data' ? goldRead(ev.result) : goldFail(ev.error), { refetchInterval: 600000 });
 };
-const goldCard = () => !CFG && !G ? '' : `<div class="gold">${ico('coin')}<div><small>Gold</small><b class="num">${G ? money(G.v) : gbusy ? 'Lendo planilha' : 'Sem valor'}</b><small>${esc(gmsg || (gbusy ? 'Atualizando' : G?.d ? `Planilha em ${G.d}` : ''))}</small></div>${mcp ? `<button class="ic" ${act('gold')} aria-label="Atualizar Gold">${ico('volta')}</button>` : ''}<button class="ic" ${act('hide')} aria-pressed="${S.hide}" aria-label="Ocultar valor">${ico('olho')}</button></div>`;
+const goldCard = () => !CFG && !G ? '' : `<div class="gold">${ico('coin')}<div><small>Gold</small><b class="num">${G ? money(G.v) : gbusy ? 'Lendo planilha' : 'Sem valor'}</b><small>${esc(gmsg || (gbusy ? 'Atualizando' : G?.d ? `Planilha lida em ${G.d}` : ''))}</small></div>${mcp ? `<button class="ic" ${act('gold')} aria-label="Atualizar Gold">${ico('volta')}</button>` : ''}<button class="ic" ${act('hide')} aria-pressed="${S.hide}" aria-label="Ocultar valor">${ico('olho')}</button></div>`;
 
 /* ---------- Regras ---------- */
 const level = (xp, base, inc) => { let n = 1, need = base; while (xp >= need) { xp -= need; n++; need += inc; } return { n, cur: xp, need, pc: xp / need * 100 }; };
