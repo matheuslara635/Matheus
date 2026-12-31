@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sistema de evolução</title>
-<meta name="claude:search" content="Aplicativo de RPG da vida real em português: a pessoa cumpre missões diárias, semanais e únicas, ganha XP e moedas, sobe de nível e de rank, evolui três atributos e habilidades próprias, derrota chefes (metas grandes) e troca moedas por recompensas. O Gold mostra um total lido de uma planilha do Google conectada e quanto falta para a meta. Visual de janela de sistema de jogo, azul-escuro com brilho azul. Também conhecido como rastreador de hábitos gamificado, life RPG, habit tracker.">
+<meta name="claude:search" content="Aplicativo de RPG da vida real em português: a pessoa cumpre missões diárias, semanais e únicas, ganha XP e moedas, sobe de nível e de rank, evolui atributos e habilidades próprias, derrota chefes (metas grandes) e troca moedas por recompensas. O Gold mostra um total lido de uma planilha do Google conectada e quanto falta para a meta. Visual de janela de sistema de jogo, azul-escuro com brilho azul. Também conhecido como rastreador de hábitos gamificado, life RPG, habit tracker.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070c18">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -67,6 +67,7 @@ main>header.top{padding:calc(28px + env(safe-area-inset-top,0px)) 0 20px;display
 .attrs button:last-child:nth-child(odd){grid-column:1/-1}
 .attrs button:active{background:var(--card2)}
 .attrs .n{display:flex;gap:9px;align-items:center;font-size:15px;white-space:nowrap}
+.attrs .n span{overflow:hidden;text-overflow:ellipsis}
 .attrs svg{color:var(--blue)}
 .attrs b{display:block;font-size:23px;color:var(--pale);margin-top:8px;font-weight:600}
 @media(max-width:400px){.attrs .n{font-size:13.5px;gap:6px}.attrs button{padding:12px 10px}}
@@ -122,7 +123,7 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding
 nav [aria-current=page]{color:var(--blue)}
 #toast{position:fixed;z-index:6;left:16px;right:16px;bottom:calc(80px + env(safe-area-inset-bottom,0px));max-width:460px;margin:auto;background:#243455;border-radius:14px;padding:4px 6px 4px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;box-shadow:0 8px 30px #0009}
 #toast[hidden]{display:none}
-#toast button{color:var(--pale);font-weight:650;padding:0 12px}
+#toast button{flex:none;color:var(--pale);font-weight:650;padding:0 12px}
 
 dialog{border:1px solid var(--line);border-radius:20px;background:#0e1729;color:var(--ink);width:min(460px,calc(100% - 24px));max-height:calc(100% - 40px);padding:22px 18px 18px;overflow:auto}
 dialog::backdrop{background:#02050dd0}
