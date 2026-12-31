@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sistema de evolução</title>
-<meta name="claude:search" content="Aplicativo de RPG da vida real em português: a pessoa cumpre missões diárias, semanais e únicas, ganha XP e moedas, sobe de nível e de rank, evolui seis atributos, derrota chefes (metas grandes) e troca moedas por recompensas. Visual de janela de sistema de jogo, azul-escuro com brilho azul. Também conhecido como rastreador de hábitos gamificado, life RPG, habit tracker.">
+<meta name="claude:search" content="Aplicativo de RPG da vida real em português: a pessoa cumpre missões diárias, semanais e únicas, ganha XP e moedas, sobe de nível e de rank, evolui seis atributos, derrota chefes (metas grandes) e troca moedas por recompensas. O Gold soma os saldos das contas que a pessoa digita. Visual de janela de sistema de jogo, azul-escuro com brilho azul. Também conhecido como rastreador de hábitos gamificado, life RPG, habit tracker.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070c18">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -52,6 +52,13 @@ main>header.top{padding:calc(28px + env(safe-area-inset-top,0px)) 0 20px;display
 .bar.r i{background:linear-gradient(90deg,#d9304c,var(--red))}
 .stats{display:flex;justify-content:space-between;margin-top:18px;gap:8px}
 .stats div{flex:1}.stats b{display:block;font-size:24px;color:var(--ink)}
+
+.gold,.vault{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin-top:18px;padding:13px 16px;border-radius:14px;background:linear-gradient(100deg,#3a2f12,#1d1c22);color:#ffe08a}
+.gold>svg,.vault>svg{width:36px;height:36px}
+.gold b,.vault b{display:block;font-size:24px;line-height:1.2;overflow-wrap:anywhere}
+.gold small,.vault small{color:#d9c795}
+.vault{margin:0;padding:22px 10px 22px 18px}.vault div{flex:1}.vault b{font-size:clamp(26px,8vw,40px)}
+.vault .ic{color:#ffe08a}.vault [aria-pressed=true]{opacity:.5}
 
 .attrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .attrs button{background:var(--card);border-radius:14px;padding:13px 14px;text-align:left}
