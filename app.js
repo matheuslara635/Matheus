@@ -17,6 +17,7 @@ const PATHS = {
   disciplina: '<circle cx="12" cy="12" r="9.500"/><circle cx="12" cy="12" r="5.500"/><circle cx="12" cy="12" r="1.500"/>',
   relacionamentos: '<path d="M12 20.500S3 15 3 8.800A4.800 4.800 0 0 1 12 6.500a4.800 4.800 0 0 1 9 2.300C21 15 12 20.500 12 20.500z"/>',
   espiritualidade: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300 19 19M5 19l1.700-1.700M17.300 6.700 19 5"/>',
+  volta: '<path d="M20 12a8 8 0 1 1-2.500-5.800M20 3.500V8h-4.500"/>',
   olho: '<path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   status: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3.500-7.500 8-7.500s8 2.500 8 7.500"/>',
   missoes: '<path d="M9 6h12M9 12h12M9 18h12M3 6l1.300 1.300L6.500 5M3 12l1.300 1.300L6.500 11M3 18l1.300 1.300L6.500 17"/>',
@@ -41,7 +42,6 @@ const cents = s => {
 };
 const brl = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const money = c => S.hide ? 'R$ ••••••' : brl(c);
-const gold = () => S.accounts.reduce((t, a) => t + a.v, 0);
 const STEP_XP = 20, BONUS = 50;
 
 const GRADES = [[1, 'Novato'], [3, 'Praticante'], [5, 'Especialista'], [10, 'Mestre'], [20, 'Lenda']];
@@ -81,6 +81,7 @@ const norm = r => {
   o.goals = arr(r.goals).map(b => ({ id: id(b.id), t: s(b.t), a: at(b.a), xp: n(b.xp, 50, 2000), won: dt(b.won), steps: arr(b.steps).map(x => ({ t: s(x.t), d: !!x.d })) }));
   o.rewards = arr(r.rewards).map(x => ({ id: id(x.id), t: s(x.t), c: n(x.c, 1, 1e6) }));
   o.bought = arr(r.bought).slice(0, 30).map(x => ({ t: s(x.t), c: n(x.c), d: dt(x.d) || key() }));
+  /* Contas digitadas na versão anterior do Gold: não aparecem mais, mas não são apagadas. */
   o.accounts = arr(r.accounts).map(x => ({ id: id(x.id), t: s(x.t), v: n(x.v, -1e13, 1e13), d: dt(x.d) || key() }));
   o.hide = !!r.hide;
   for (const k in r.log || {}) if (dt(k)) { const l = r.log[k] || {}; o.log[k] = { n: n(l.n), g: n(l.g), xp: n(l.xp), b: l.b ? 1 : 0 }; }
@@ -121,6 +122,41 @@ const connect = async () => {
     }, () => { cloud = false; });
   } catch { }
 };
+
+/* ---------- Gold: total lido de uma planilha (ver README) ---------- */
+const GK = 'evolucao-gold', CFG = window.GOLD;
+let G = null, gmsg = '', mcp = null, gbusy = false;
+try { const g = JSON.parse(localStorage.getItem(GK)); if (Number.isFinite(g?.v)) G = { v: g.v, d: String(g.d || '') }; } catch { }
+const ask = () => ['Google Sheets', 'get_values', { spreadsheetId: CFG.id, range: CFG.range }];
+const goldRead = res => {
+  let p = res?.payload;
+  if (typeof p === 'string') try { p = JSON.parse(p); } catch { }
+  const rows = Array.isArray(p?.values) ? p.values : [], low = s => String(s ?? '').trim().toLowerCase();
+  gbusy = false;
+  for (const row of rows) {
+    const i = row.findIndex(c => low(c) === low(CFG.label)), v = i < 0 ? NaN : cents(row[i + 1] ?? '');
+    if (!Number.isFinite(v)) continue;
+    const d = rows.flat().map(c => /Posição em (\d\d\/\d\d\/\d{4})/.exec(c)?.[1]).find(Boolean) || '';
+    G = { v, d }; gmsg = '';
+    try { localStorage.setItem(GK, JSON.stringify(G)); } catch { }
+    return goldDraw();
+  }
+  gmsg = `Não encontrei "${CFG.label}" na planilha.`; goldDraw();
+};
+const goldFail = e => {
+  gbusy = false;
+  gmsg = ({ consent_required: 'Autorize o Google Sheets para ler a planilha.', needs_reauth: 'Reconecte o Google Sheets nas configurações do Claude.', server_not_connected: 'Conecte o Google Sheets nas configurações do Claude.' })[e?.code] || 'Não consegui ler a planilha agora.';
+  goldDraw();
+};
+const goldDraw = () => { if (view === 'status') render(); };
+const goldStart = async () => {
+  if (!CFG || !window.claude?.use) return;
+  gbusy = true; goldDraw();
+  mcp = await claude.use('mcp').catch(() => null);
+  if (!mcp) return goldFail();
+  mcp.watchTool(...ask(), ev => ev.type === 'data' ? goldRead(ev.result) : goldFail(ev.error), { refetchInterval: 600000 });
+};
+const goldCard = () => !CFG && !G ? '' : `<div class="gold">${ico('coin')}<div><small>Gold</small><b class="num">${G ? money(G.v) : gbusy ? 'Lendo planilha' : 'Sem valor'}</b><small>${esc(gmsg || (gbusy ? 'Atualizando' : G?.d ? `Planilha em ${G.d}` : ''))}</small></div>${mcp ? `<button class="ic" ${act('gold')} aria-label="Atualizar Gold">${ico('volta')}</button>` : ''}<button class="ic" ${act('hide')} aria-pressed="${S.hide}" aria-label="Ocultar valor">${ico('olho')}</button></div>`;
 
 /* ---------- Regras ---------- */
 const level = (xp, base, inc) => { let n = 1, need = base; while (xp >= need) { xp -= need; n++; need += inc; } return { n, cur: xp, need, pc: xp / need * 100 }; };
@@ -236,18 +272,12 @@ const SCREENS = {
     return `<div class="hero">${gate()}<div class="who"><div><h1>${esc(S.name)}</h1><p class="cls">${S.cls ? `Classe: ${esc(S.cls)}<br>` : ''}Rank ${r[0]}, ${r[3]}</p></div><div class="lv"><small>Nível</small><b class="num">${p2(l.n)}</b></div></div></div>
 <div class="two"><div><div class="xp"><div><span class="soft">Experiência</span><span class="num">${l.cur} / ${l.need} XP</span></div><div class="bar" role="progressbar" aria-label="Experiência" aria-valuenow="${Math.round(l.pc)}"><i style="width:${l.pc}%"></i></div></div>
 <div class="stats"><div><b class="num">${st} ${st === 1 ? 'dia' : 'dias'}</b><small>de sequência</small></div><div><b class="num">${S.coins}</b><small>moedas</small></div><div><b class="num">${S.bosses}</b><small>chefes vencidos</small></div></div>
-<button class="gold" ${act('go', 'gold')}>${ico('coin')}<span><small>Gold</small><b class="num">${S.accounts.length ? money(gold()) : 'Adicionar contas'}</b></span></button>
+${goldCard()}
 <section class="sec"><div class="h"><h2>Atributos</h2></div><div class="attrs">${Object.entries(ATTR).map(([a, n]) => { const x = alvl(a); return `<button ${act('attr', a)}><span class="n">${ico(a)}${n}</span><b class="num">Nv. ${p2(x.n)}</b><div class="bar s"><i style="width:${x.pc}%"></i></div></button>`; }).join('')}</div></section>
 <section class="sec"><div class="h"><h2>Habilidades</h2><button class="btn g" ${act('skill')}>Nova</button></div>${S.skills.length ? `<ul class="list skills">${S.skills.map(h => { const x = slvl(h); return `<li><button ${act('skill', h.id)}>${ico(h.a)}<span class="t"><span class="row"><b>${esc(h.t)}</b><span class="num">Nv. ${p2(x.n)}</span></span><span class="row"><small>${grade(x.n)}</small><small>${x.cur} / ${x.need} XP</small></span><span class="bar s"><i style="width:${x.pc}%"></i></span></span></button></li>`; }).join('')}</ul>` : '<p class="empty">Crie uma habilidade que você quer dominar.</p>'}</section></div>
 <div><section class="sec"><div class="h"><h2>Missões diárias</h2><span class="soft">${d} de ${t.length} concluídas</span></div>${list(t, false, 'Nenhuma missão para hoje. Crie uma na aba Missões.')}
 ${t.length ? `<p class="soft" style="margin-top:8px">${d === t.length ? `Dia perfeito. Bônus de ${BONUS} XP recebido.` : `Conclua todas para ganhar um bônus de ${BONUS} XP. Metade já mantém a sequência.`}</p>` : ''}</section>
 ${w.length ? `<section class="sec"><div class="h"><h2>Outras missões</h2></div>${list(w, false)}</section>` : ''}</div></div>`;
-  },
-  gold() {
-    const g = gold();
-    return top('Gold', `<button class="btn" ${act('account')}>Nova conta</button>`) + `<div class="vault">${ico('coin')}<div><small>Total das contas</small><b class="num">${money(g)}</b></div><button class="ic" ${act('hide')} aria-pressed="${S.hide}" aria-label="Ocultar valores">${ico('olho')}</button></div>
-<section class="sec"><h2>Contas</h2>${S.accounts.length ? `<ul class="list">${S.accounts.map(a => `<li><span class="chk"><span class="t"><b>${esc(a.t)}</b><small>Atualizado em ${parse(a.d).toLocaleDateString('pt-BR')}</small></span><span class="num" style="white-space:nowrap;color:${a.v < 0 ? 'var(--red)' : 'var(--ink)'}">${money(a.v)}</span></span>${more('account', a.id, a.t)}</li>`).join('')}</ul>` : '<p class="empty">Adicione cada conta com o saldo que aparece no app do banco. O Gold soma todas.</p>'}
-<p class="soft" style="margin-top:14px">Os saldos são digitados por você e não mudam sozinhos. Nunca informe senha ou número da conta aqui. As moedas da Loja são separadas do Gold.</p></section>`;
   },
   missoes() {
     const by = t => byPrio(S.quests.filter(q => q.type === t));
@@ -282,7 +312,7 @@ const render = () => {
   shown = key();
   document.documentElement.style.setProperty('--aura', rank(lvl().n)[2]);
   $('app').innerHTML = SCREENS[view]();
-  $('nav').innerHTML = Object.entries(VIEWS).map(([v, n]) => `<button ${act('go', v)} ${v === (view === 'gold' ? 'status' : view) ? 'aria-current="page"' : ''}>${ico(v)}${n}</button>`).join('');
+  $('nav').innerHTML = Object.entries(VIEWS).map(([v, n]) => `<button ${act('go', v)} ${v === view ? 'aria-current="page"' : ''}>${ico(v)}${n}</button>`).join('');
   if (fa) [...document.querySelectorAll('[data-a]')].find(e => e.dataset.a === fa && e.dataset.v === fv)?.focus({ preventScroll: true });
 };
 
@@ -326,24 +356,14 @@ const FORMS = {
       save(f) { const n = { t: f.get('t').trim(), a: f.get('a') }; change(o ? 'Habilidade atualizada' : 'Habilidade criada', () => { const x = skill(id); x ? Object.assign(x, n) : S.skills.push({ id: uid(), xp: 0, ...n }); }); },
       rm: () => change('Habilidade excluída', () => { S.skills = S.skills.filter(h => h.id !== id); S.quests.forEach(x => { if (x.sk === id) x.sk = ''; }); }) };
   },
-  account(id) {
-    const o = S.accounts.find(a => a.id === id);
-    return { h: o ? 'Atualizar conta' : 'Nova conta', del: o && 'Excluir', body: text('t', 'Nome da conta', o?.t || '', 'placeholder="Ex.: Conta da empresa"') + `<div class="pair">${text('v', 'Saldo em R$', o ? (Math.abs(o.v) / 100).toFixed(2).replace('.', ',') : '', 'inputmode="decimal" placeholder="0,00"')}${pick('sg', 'Situação', [[1, 'Positivo'], [-1, 'Negativo']], o?.v < 0 ? -1 : 1)}</div>`,
-      save(f) {
-        const c = cents(f.get('v'));
-        if (!Number.isFinite(c) || Math.abs(c) > 1e13) return 'Digite um valor como 1.234,56.';
-        const n = { t: f.get('t').trim(), v: c < 0 ? c : c * +f.get('sg') || 0, d: key() };
-        change('Gold atualizado', () => { const x = S.accounts.find(a => a.id === id); x ? Object.assign(x, n) : S.accounts.push({ id: uid(), ...n }); });
-      }, rm: () => change('Conta excluída', () => { S.accounts = S.accounts.filter(a => a.id !== id); }) };
-  },
   me: () => ({ h: 'Seu personagem', body: text('t', 'Nome', S.name, 'maxlength="30"').replace('maxlength="120"', '') + text('cls', 'Classe', S.cls, 'list="cl"').replace('maxlength="120"', 'maxlength="30"') + `<datalist id="cl">${['Empresário', 'Atleta', 'Estudioso', 'Criador', 'Líder', 'Guardião'].map(c => `<option value="${c}">`).join('')}</datalist>`, save(f) { change('Perfil atualizado', () => { S.name = f.get('t').trim(); S.cls = f.get('cls').trim(); }); } }),
   attr(a) {
     const l = alvl(a), q = S.quests.filter(x => x.a === a);
     return { h: ATTR[a], ok: 'Nova missão', body: `<div class="row" style="margin:12px 0 4px"><b class="num" style="font-size:34px;color:var(--pale)">Nv. ${p2(l.n)}</b><span class="soft">${l.cur} / ${l.need} XP</span></div><div class="bar"><i style="width:${l.pc}%"></i></div><p class="soft" style="margin-top:18px">${q.length ? 'Missões que treinam este atributo' : 'Nenhuma missão treina este atributo ainda.'}</p><ul class="list">${q.map(x => `<li class="row" style="padding:10px 0"><span>${esc(x.t)}</span><span style="color:var(--blue);white-space:nowrap">+${x.xp} XP</span></li>`).join('')}</ul>`, save() { open('quest', a); return true; } };
   },
-  backup: () => ({ h: 'Backup', ok: 'Restaurar', body: `<p class="soft">Copie este texto e guarde em um lugar seguro: ele inclui os saldos do Gold. Para restaurar, cole um backup aqui.</p>` + field('raw', 'Texto do backup', `<textarea id="f-raw" name="raw" required spellcheck="false">${esc(JSON.stringify(S))}</textarea>`) + `<button type="button" class="btn g" id="cp" style="margin-top:12px">Copiar</button>`,
+  backup: () => ({ h: 'Backup', ok: 'Restaurar', body: `<p class="soft">Copie este texto e guarde nas suas notas. Para restaurar, cole um backup aqui.</p>` + field('raw', 'Texto do backup', `<textarea id="f-raw" name="raw" required spellcheck="false">${esc(JSON.stringify(S))}</textarea>`) + `<button type="button" class="btn g" id="cp" style="margin-top:12px">Copiar</button>`,
     save(f) { let r; try { r = norm(JSON.parse(f.get('raw'))); } catch { } if (!r) return 'Esse texto não é um backup válido.'; const at = S.at; change('Backup restaurado', () => { S = r; S.at = at; }); } }),
-  reset: () => ({ h: 'Recomeçar do zero?', ok: 'Apagar e recomeçar', body: '<p>Nível, moedas, missões, habilidades e conquistas voltam ao início. Suas contas do Gold são mantidas. Você pode desfazer logo em seguida.</p>', save() { const { name, cls, at, accounts, hide } = S; change('Tudo recomeçado', () => { S = { ...seed(), name, cls, at, accounts, hide }; }); } })
+  reset: () => ({ h: 'Recomeçar do zero?', ok: 'Apagar e recomeçar', body: '<p>Nível, moedas, missões, habilidades e conquistas voltam ao início. Você pode desfazer logo em seguida.</p>', save() { const { name, cls, at, accounts, hide } = S; change('Tudo recomeçado', () => { S = { ...seed(), name, cls, at, accounts, hide }; }); } })
 };
 const open = (k, v) => {
   const f = FORMS[k](v), d = $('ed'); editing = [k, v];
@@ -366,6 +386,7 @@ $('ed').addEventListener('close', () => { editing = null; });
 /* ---------- Ações ---------- */
 const DO = {
   go(v) { view = v; render(); scrollTo(0, 0); },
+  gold() { gbusy = true; gmsg = ''; render(); mcp.callTool(...ask(), { cache: { refresh: true } }).then(goldRead, goldFail); },
   hide() { S.hide = !S.hide; S.at = Math.max(Date.now(), S.at + 1); undo = null; $('toast').hidden = true; keep(); push(); render(); },
   toggle(id) {
     const q = S.quests.find(x => x.id === id), was = isDone(q), h = skill(was ? q.award.sk : q.sk), h0 = h && slvl(h).n;
@@ -400,7 +421,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) tick
 
 const start = d => {
   if (d && Object.hasOwn(SCREENS, d.view)) view = d.view;
-  roll(); connect();
+  roll(); connect(); goldStart();
   if (d?.ed && Object.hasOwn(FORMS, d.ed[0])) {
     open(...d.ed);
     for (const e of $('ef').elements) if (e.id in (d.f || {})) e.type === 'checkbox' ? e.checked = d.f[e.id] : e.value = d.f[e.id];

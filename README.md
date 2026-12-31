@@ -10,6 +10,6 @@ HTML, CSS e JavaScript puros, sem etapa de build.
 - Rodar: `python3 -m http.server` e abrir http://localhost:8000
 - Instalar no iPhone: hospedar a pasta em HTTPS, abrir no Safari, Compartilhar, Adicionar à Tela de Início. Funciona sem internet.
 - O progresso fica no navegador do aparelho. Em Perfil há backup e restauração.
-- O Gold soma os saldos das contas, digitados à mão. É separado das moedas da Loja.
+- O Gold mostra um total lido de uma planilha do Google, na versão aberta pelo Claude. A planilha é definida em `config.js`, que não vai para o repositório: `window.GOLD = { id: 'ID_DA_PLANILHA', range: 'ABA!A1:F40', label: 'Texto da célula à esquerda do valor' };`
 - Habilidades são criadas pela pessoa e ganham XP das missões ligadas a elas.
 - Missões podem ter prioridade de 1 a 99: a 1 aparece primeiro e as sem número ficam no fim.
