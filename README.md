@@ -11,3 +11,4 @@ HTML, CSS e JavaScript puros, sem etapa de build.
 - Instalar no iPhone: hospedar a pasta em HTTPS, abrir no Safari, Compartilhar, Adicionar à Tela de Início. Funciona sem internet.
 - O progresso fica no navegador do aparelho. Em Perfil há backup e restauração.
 - O Gold soma os saldos das contas, digitados à mão. É separado das moedas da Loja.
+- Habilidades são criadas pela pessoa e ganham XP das missões ligadas a elas.
