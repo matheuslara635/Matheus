@@ -272,24 +272,6 @@ const levelUp = (a, b) => {
 };
 
 /* ---------- Ilustrações ---------- */
-const gate = () => `<svg viewBox="0 0 800 430" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Caçador diante de um portal">
-<defs><radialGradient id="g1"><stop stop-color="#fff"/><stop offset=".3" stop-color="var(--pale)"/><stop offset="1" stop-color="var(--aura)"/></radialGradient>
-<radialGradient id="g2"><stop stop-color="var(--aura)" stop-opacity=".6"/><stop offset="1" stop-color="var(--aura)" stop-opacity="0"/></radialGradient>
-<linearGradient id="g3" x2="0" y2="1"><stop offset=".45" stop-color="#070c18" stop-opacity="0"/><stop offset=".88" stop-color="#070c18"/></linearGradient>
-<linearGradient id="g4" x2="0" y2="1"><stop stop-color="#1c2f57"/><stop offset="1" stop-color="#0a1224"/></linearGradient></defs>
-<path fill="#0a1328" d="M0 0h800v430H0z"/><ellipse cx="400" cy="170" rx="390" ry="250" fill="url(#g2)"/>
-<path fill="#142447" d="M0 60l60-30 50 70 40-20 50 110 20 240H0zM800 40l-70-20-40 80-50-10-40 100-20 240h220z"/>
-<path fill="url(#g4)" d="M0 150l50-20 40 60 60 20 40 90 60 130H0zM800 130l-60 10-30 60-70 30-30 80-70 120h260z"/>
-<path fill="#0d1830" d="M282 350V165C282 78 340 22 400 22s118 56 118 143v185h-28V168c0-68-42-114-90-114s-90 46-90 114v182z"/>
-<path fill="none" stroke="var(--aura)" stroke-width="2" opacity=".8" d="M310 350V168c0-68 42-114 90-114s90 46 90 114v182"/>
-<path fill="url(#g1)" d="M313 350V168c0-66 41-111 87-111s87 45 87 111v182z"/>
-<path fill="none" stroke="#fff" stroke-width="3" opacity=".55" stroke-linecap="round" d="M335 250c-8-90 40-150 85-130s50 100 0 120-60-50-22-66M350 310c40 20 100 0 112-60M345 130c15-30 40-45 65-42"/>
-<path fill="#0d1830" d="M250 350h300l24 22H226z"/><path fill="var(--aura)" opacity=".4" d="M313 350h174l60 80H253z"/>
-<g fill="#050914"><path d="M400 164c-15 0-23 11-22 26 0 8 3 14 7 18-19 5-31 14-34 32-6 34-14 82-22 122 14 7 26 2 34 7 12-7 22 3 36 3s24-9 38-3c10-6 20 1 33-7-9-42-15-88-21-122-3-18-15-27-34-32 4-4 7-10 7-18 1-15-7-26-22-26z"/><path d="M380 340h16l-2 62h-18zM404 340h16l4 62h-18z"/></g>
-<path fill="none" stroke="var(--pale)" stroke-width="2.500" stroke-linecap="round" d="M421 186c1 9-2 17-6 22 19 5 31 14 34 32 5 33 12 78 20 116M379 186c-1 9 2 17 6 22-19 5-31 14-34 32"/>
-<path stroke="#dceaff" stroke-width="4" stroke-linecap="round" d="M462 292l44 78"/><path stroke="#0b1326" stroke-width="7" stroke-linecap="round" d="M455 280l8 14M455 300l16-10"/>
-<g fill="var(--pale)"><circle cx="250" cy="180" r="2.500"/><circle cx="560" cy="120" r="3"/><circle cx="590" cy="240" r="2"/><circle cx="210" cy="90" r="2"/><circle cx="530" cy="290" r="2.500"/><circle cx="268" cy="290" r="3"/></g>
-<path fill="url(#g3)" d="M0 0h800v431H0z"/></svg>`;
 const beast = i => {
   const c = ['#e0405a', '#a45cf0', '#e8752c', '#22b3a4'][i % 4];
   return `<svg class="art" viewBox="0 0 440 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="k${i}"><stop stop-color="${c}" stop-opacity=".75"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs>
@@ -329,7 +311,7 @@ const SCREENS = {
   status() {
     const l = lvl(), t = today(), d = t.filter(isDone).length, st = streak();
     const all = byPrio([...t, ...S.quests.filter(q => q.type !== 'daily' && !isDone(q) && target(q) <= shift(key(), 7))]);
-    return `<div class="hero">${gate()}<div class="who"><div><h1>${esc(S.name)}</h1><p class="cls">${S.cls ? `${esc(S.cls)}, ` : ''}Rank ${rank(l.n)[0]}<br>${st} ${st === 1 ? 'dia' : 'dias'} de sequência</p></div><div class="lv"><small>Nível</small><b class="num">${p2(l.n)}</b></div></div></div>
+    return `<div class="hero"><div class="who"><div><h1>${esc(S.name)}</h1><p class="cls">${S.cls ? `${esc(S.cls)}, ` : ''}Rank ${rank(l.n)[0]}<br>${st} ${st === 1 ? 'dia' : 'dias'} de sequência</p></div><div class="lv"><small>Nível</small><b class="num">${p2(l.n)}</b></div></div></div>
 <div class="day1"><div class="xp"><div><span class="soft">Experiência</span><span class="num">${l.cur} / ${l.need} XP</span></div><div class="bar" role="progressbar" aria-label="Experiência" aria-valuenow="${Math.round(l.pc)}"><i style="width:${l.pc}%"></i></div></div>
 <section><div class="h row"><h2>Missões de hoje</h2>${t.length ? `<span class="soft">${d} de ${t.length} diárias</span>` : ''}</div>${list(all, false, 'Nenhuma missão para hoje. Crie uma na aba Missões.')}
 ${t.length ? `<p class="soft" style="margin-top:8px">${d === t.length ? `Dia perfeito. Bônus de ${BONUS} XP recebido.` : `Faça todas as diárias e ganhe +${BONUS} XP.`}</p>` : ''}</section>
