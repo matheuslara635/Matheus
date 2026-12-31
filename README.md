@@ -14,3 +14,4 @@ HTML, CSS e JavaScript puros, sem etapa de build.
 - Habilidades são criadas pela pessoa e ganham XP das missões ligadas a elas.
 - Missões podem ter prioridade de 1 a 99: a 1 aparece primeiro e as sem número ficam no fim.
 - Missões diárias podem ser feitas até 20 vezes no dia; cada vez dá o XP da missão, e ela só conta como concluída ao chegar no total.
+- O histórico de XP detalha os 600 ganhos mais recentes; antes disso fica o total de cada dia.

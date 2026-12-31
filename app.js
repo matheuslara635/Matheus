@@ -42,6 +42,8 @@ const cents = s => {
   return /^-?\d+(\.\d{0,2})?$/.test(s) ? Math.round(s * 100) : NaN;
 };
 const num = (n, d = 2) => n.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+/* Quantos ganhos ficam detalhados; o total de cada dia fica em log para sempre. */
+const HIST = 600;
 const STEP_XP = 20, BONUS = 50;
 
 const GRADES = [[1, 'Novato'], [3, 'Praticante'], [5, 'Especialista'], [10, 'Mestre'], [20, 'Lenda']];
@@ -58,7 +60,7 @@ const seed = () => ({
     .concat({ id: 'q7', t: 'Planejar a próxima semana', a: '', xp: 80, type: 'weekly', days: [], sk: '', last: '', awards: [] }),
   goals: [{ id: 'b1', t: 'Tirar do papel um projeto parado', a: '', xp: 300, won: '', steps: [['Escolher qual projeto', 0], ['Definir o resultado e o prazo', 0], ['Fazer a primeira entrega', 0], ['Concluir e apresentar', 0]].map(([t, d]) => ({ t, d: !!d })) }],
   rewards: [{ id: 'r1', t: 'Um episódio da série favorita', c: 40 }, { id: 'r2', t: 'Refeição livre', c: 120 }, { id: 'r3', t: 'Comprar algo que eu quero', c: 600 }],
-  skills: skills0(), bought: [], log: {}, ach: {}, accounts: [], hide: false
+  skills: skills0(), hist: [], bought: [], log: {}, ach: {}, accounts: [], hide: false
 });
 
 /* Aceita só o formato esperado: usado no que vem do aparelho, da nuvem e de backups. */
@@ -92,6 +94,7 @@ const norm = r => {
   /* Contas digitadas na versão anterior do Gold: não aparecem mais, mas não são apagadas. */
   o.accounts = arr(r.accounts).map(x => ({ id: id(x.id), t: s(x.t), v: n(x.v, -1e13, 1e13), d: dt(x.d) || key() }));
   o.hide = !!r.hide;
+  o.hist = arr(r.hist).filter(x => dt(x.d)).slice(0, HIST).map(x => ({ r: s(x.r, 60), t: s(x.t), xp: n(x.xp), d: x.d, h: /^\d\d:\d\d$/.test(x.h) ? x.h : '' }));
   for (const k in r.log || {}) if (dt(k)) { const l = r.log[k] || {}; o.log[k] = { n: n(l.n), g: n(l.g), xp: n(l.xp), b: l.b ? 1 : 0 }; }
   for (const k in r.ach || {}) if (dt(r.ach[k])) o.ach[s(k, 20)] = r.ach[k];
   return o;
@@ -194,7 +197,11 @@ const streak = () => {
   }
   return n;
 };
-const gain = (xp, c, a, k, sign = 1) => {
+/* what = [id, nome]: entra no histórico ao ganhar e sai dele ao desmarcar. */
+const gain = (xp, c, a, k, what, sign = 1) => {
+  const now = new Date();
+  if (sign > 0) { S.hist.unshift({ r: what[0], t: what[1], xp, d: k, h: `${p2(now.getHours())}:${p2(now.getMinutes())}` }); S.hist.length = Math.min(HIST, S.hist.length); }
+  else { const i = S.hist.findIndex(x => x.r === what[0]); if (i >= 0) k = S.hist.splice(i, 1)[0].d; }
   S.xp = Math.max(0, S.xp + sign * xp); S.coins += sign * c; const t = attr(a); if (t) t.xp = Math.max(0, t.xp + sign * xp);
   const l = day(k); l.xp = Math.max(0, l.xp + sign * xp);
 };
@@ -228,7 +235,7 @@ const change = (msg, fn) => {
   const l1 = lvl().n;
   if (l1 > l0) levelUp(l0, l1);
 };
-let tm;
+let tm, shownDays = 30;
 const toast = (msg, u) => { $('tt').textContent = msg; $('tu').hidden = !u; $('toast').hidden = false; clearTimeout(tm); tm = setTimeout(() => $('toast').hidden = true, 6000); };
 $('tu').onclick = () => {
   if (undo) { const at = S.at; S = norm(JSON.parse(undo)); S.at = Math.max(Date.now(), at + 1); undo = null; keep(); push(); render(); }
@@ -286,7 +293,7 @@ const SCREENS = {
   status() {
     const l = lvl(), r = rank(l.n), t = today(), d = t.filter(isDone).length, w = byPrio(S.quests.filter(q => q.type !== 'daily' && !isDone(q))), st = streak();
     return `<div class="hero">${gate()}<div class="who"><div><h1>${esc(S.name)}</h1><p class="cls">${S.cls ? `Classe: ${esc(S.cls)}<br>` : ''}Rank ${r[0]}, ${r[3]}</p></div><div class="lv"><small>Nível</small><b class="num">${p2(l.n)}</b></div></div></div>
-<div class="two"><div><div class="xp"><div><span class="soft">Experiência</span><span class="num">${l.cur} / ${l.need} XP</span></div><div class="bar" role="progressbar" aria-label="Experiência" aria-valuenow="${Math.round(l.pc)}"><i style="width:${l.pc}%"></i></div></div>
+<div class="two"><div><div class="xp"><div><span class="soft">Experiência</span><span class="num">${l.cur} / ${l.need} XP</span></div><div class="bar" role="progressbar" aria-label="Experiência" aria-valuenow="${Math.round(l.pc)}"><i style="width:${l.pc}%"></i></div><button class="lk" ${act('go', 'historico')}>Ver histórico de XP</button></div>
 <div class="stats"><div><b class="num">${st} ${st === 1 ? 'dia' : 'dias'}</b><small>de sequência</small></div><div><b class="num">${S.bosses}</b><small>chefes vencidos</small></div></div>
 ${goldCard()}
 <section class="sec"><div class="h"><h2>Atributos</h2><button class="btn g" ${act('attr')}>Novo</button></div>${S.attrs.length ? `<div class="attrs">${S.attrs.map(a => { const x = slvl(a); return `<button ${act('attr', a.id)}><span class="n">${attrIco(a.id)}<span>${esc(a.t)}</span></span><b class="num">Nv. ${p2(x.n)}</b><div class="bar s"><i style="width:${x.pc}%"></i></div></button>`; }).join('')}</div>` : '<p class="empty">Crie um atributo que você quer evoluir.</p>'}</section>
@@ -314,12 +321,22 @@ ${b.won ? '' : `<ul class="list">${b.steps.map((s, j) => `<li><button class="chk
     return top('Gold') + (goldCard() || '<p class="empty">O Gold aparece no app aberto pelo Claude, com a planilha conectada.</p>')
       + (Number.isFinite(left) ? `<div class="stats"><div><b class="num">${S.hide ? '••••••' : left > 0 ? num(left / 100) : 'Meta alcançada'}</b><small>${left > 0 ? 'faltam para a meta' : 'parabéns'}</small></div></div>` : '');
   },
+  historico() {
+    const k = key(), sum = d => Array.from({ length: d }, (_, i) => S.log[shift(k, -i)]?.xp || 0).reduce((a, b) => a + b);
+    const days = Object.keys(S.log).filter(d => S.log[d].xp > 0).sort().reverse(), by = {};
+    for (const x of S.hist) (by[x.d] ||= []).push(x);
+    const name = d => d === k ? 'Hoje' : d === shift(k, -1) ? 'Ontem' : parse(d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', ...(d.slice(0, 4) === k.slice(0, 4) ? {} : { year: 'numeric' }) });
+    const line = (t, h, xp) => `<li class="row"><span>${esc(t)}${h ? `<br><small>${h}</small>` : ''}</span><span class="p">+${xp} XP</span></li>`;
+    return top('Histórico de XP', `<button class="btn g" ${act('go', 'status')}>Voltar</button>`) + `<div class="stats" style="margin-top:0">${[[sum(1), 'hoje'], [sum(7), 'em 7 dias'], [S.xp, 'no total']].map(([x, t]) => `<div><b class="num">${x}</b><small>${t}</small></div>`).join('')}</div>
+${days.slice(0, shownDays).map(d => { const l = by[d] || [], rest = S.log[d].xp - l.reduce((t, x) => t + x.xp, 0); return `<section class="sec day"><div class="h"><h2>${name(d)}</h2><span class="num">+${S.log[d].xp} XP</span></div><ul class="list">${l.map(x => line(x.t, x.h, x.xp)).join('')}${rest > 0 ? line(l.length ? 'Outros ganhos, sem detalhe' : 'Total do dia, sem detalhe', '', rest) : ''}</ul></section>`; }).join('') || '<p class="empty sec">Conclua uma missão e o XP ganho aparece aqui.</p>'}
+${days.length > shownDays ? `<button class="btn g" style="margin-top:20px" ${act('days')}>Mostrar dias anteriores</button>` : ''}`;
+  },
   perfil() {
     const n = lvl().n, k = key(), mx = Math.max(300, ...Object.values(S.log).map(l => l.xp));
     const cells = Array.from({ length: 56 }, (_, i) => { const d = shift(k, i - 55), x = S.log[d]?.xp || 0, t = `${parse(d).toLocaleDateString('pt-BR')}: ${x} XP`; return `<i title="${t}" style="${x ? `background:color-mix(in srgb,var(--aura) ${25 + Math.round(x / mx * 75)}%,var(--card2))` : ''}"></i>`; }).join('');
     const week = Array.from({ length: 7 }, (_, i) => S.log[shift(k, -i)]?.xp || 0).reduce((a, b) => a + b);
     return top('Perfil', `<button class="btn g" ${act('me')}>Editar</button>`) + `<div class="two"><div><section><h2 style="margin-bottom:12px">Ranks</h2><div class="ranks">${RANKS.map(r => `<div class="${n >= r[1] ? 'on' : ''}" style="--c:${r[2]}"><b class="num">${r[0]}</b>Nv. ${r[1]}</div>`).join('')}</div></section>
-<section class="sec"><div class="h"><h2>Últimas 8 semanas</h2><span class="soft">${week} XP em 7 dias</span></div><div class="heat" role="img" aria-label="XP por dia nas últimas 8 semanas">${cells}</div><div class="stats"><div><b class="num">${S.done}</b><small>missões feitas</small></div><div><b class="num">${S.best} ${S.best === 1 ? 'dia' : 'dias'}</b><small>melhor sequência</small></div><div><b class="num">${S.xp}</b><small>XP total</small></div></div></section></div>
+<section class="sec"><div class="h"><h2>Últimas 8 semanas</h2><button class="lk" ${act('go', 'historico')}>Ver histórico</button></div><p class="soft" style="margin-bottom:10px">${week} XP em 7 dias</p><div class="heat" role="img" aria-label="XP por dia nas últimas 8 semanas">${cells}</div><div class="stats"><div><b class="num">${S.done}</b><small>missões feitas</small></div><div><b class="num">${S.best} ${S.best === 1 ? 'dia' : 'dias'}</b><small>melhor sequência</small></div><div><b class="num">${S.xp}</b><small>XP total</small></div></div></section></div>
 <div><section><h2 style="margin-bottom:8px">Conquistas</h2><div class="ach">${ACH.map(a => `<div class="${S.ach[a[0]] ? 'on' : ''}">${ico('hex')}<span><b>${a[1]}</b><small>${a[2]}${S.ach[a[0]] ? ', obtida' : ''}</small></span></div>`).join('')}</div></section>
 <section class="sec"><div class="h"><h2>Seus dados</h2></div><p class="soft">${saveErr && !cloud ? 'Este navegador bloqueou a gravação. Copie um backup antes de sair.' : cloud ? 'Progresso salvo na sua conta e disponível nos seus aparelhos.' : 'Progresso salvo só neste aparelho. Copie um backup de vez em quando.'}</p><div class="act"><button class="btn g" ${act('backup')}>Backup</button><button class="btn d" ${act('reset')}>Recomeçar do zero</button></div></section></div></div>`;
   }
@@ -329,7 +346,7 @@ const render = () => {
   shown = key();
   document.documentElement.style.setProperty('--aura', rank(lvl().n)[2]);
   $('app').innerHTML = SCREENS[view]();
-  $('nav').innerHTML = Object.entries(VIEWS).map(([v, n]) => `<button ${act('go', v)} ${v === view ? 'aria-current="page"' : ''}>${ico(v)}${n}</button>`).join('');
+  $('nav').innerHTML = Object.entries(VIEWS).map(([v, n]) => `<button ${act('go', v)} ${v === (view === 'historico' ? 'status' : view) ? 'aria-current="page"' : ''}>${ico(v)}${n}</button>`).join('');
   if (fa) [...document.querySelectorAll('[data-a]')].find(e => e.dataset.a === fa && e.dataset.v === fv)?.focus({ preventScroll: true });
 };
 
@@ -407,21 +424,22 @@ const mark = (q, undoing) => {
     if (undoing) {
       const w = q.awards.pop();
       if (h) h.xp = Math.max(0, h.xp - w.xp);
-      gain(w.xp, w.c, w.a, q.last, -1); S.done = Math.max(0, S.done - 1);
+      gain(w.xp, w.c, w.a, q.last, [q.id, q.t], -1); S.done = Math.max(0, S.done - 1);
       if (!q.awards.length) q.last = '';
     } else {
       if (!c) q.awards = [];
       q.last = key(); q.awards.push({ xp: q.xp, c: coinsOf(q.xp), a: q.a, sk: h ? h.id : '' });
       if (h) h.xp += q.xp;
-      gain(q.xp, coinsOf(q.xp), q.a, q.last); S.done++;
+      gain(q.xp, coinsOf(q.xp), q.a, q.last, [q.id, q.t]); S.done++;
     }
     const t = today(), l = day(key()), full = t.length > 0 && t.every(isDone);
-    if (full !== !!l.b) { gain(BONUS, coinsOf(BONUS), '', key(), full ? 1 : -1); l.b = full ? 1 : 0; }
+    if (full !== !!l.b) { gain(BONUS, coinsOf(BONUS), '', key(), ['bonus', 'Bônus do dia perfeito'], full ? 1 : -1); l.b = full ? 1 : 0; }
     if (h && slvl(h).n > h0) return `${h.t} subiu para o nível ${slvl(h).n}`;
   });
 };
 const DO = {
-  go(v) { view = v; render(); scrollTo(0, 0); },
+  go(v) { view = v; shownDays = 30; render(); scrollTo(0, 0); },
+  days() { shownDays += 30; render(); },
   gold() { gbusy = true; gmsg = ''; render(); mcp.callTool(...ask(), { cache: { refresh: true } }).then(goldRead, goldFail); },
   hide() { S.hide = !S.hide; S.at = Math.max(Date.now(), S.at + 1); undo = null; $('toast').hidden = true; keep(); push(); render(); },
   toggle(id) { const q = S.quests.find(x => x.id === id); mark(q, isDone(q)); },
@@ -429,8 +447,8 @@ const DO = {
   hit(v) {
     const [id, j] = v.split(':'), b = S.goals.find(x => x.id === id), s = b.steps[j], win = !s.d && b.steps.filter(x => !x.d).length === 1;
     change(win ? `Chefe derrotado! +${b.xp + STEP_XP} XP` : s.d ? 'Etapa desmarcada' : `Golpe certeiro! +${STEP_XP} XP`, () => {
-      gain(STEP_XP, coinsOf(STEP_XP), b.a, key(), s.d ? -1 : 1); s.d = !s.d;
-      if (win) { b.won = key(); S.bosses++; gain(b.xp, coinsOf(b.xp), b.a, key()); }
+      gain(STEP_XP, coinsOf(STEP_XP), b.a, key(), [`${b.id}:${s.t}`.slice(0, 60), `${s.t} (${b.t})`], s.d ? -1 : 1); s.d = !s.d;
+      if (win) { b.won = key(); S.bosses++; gain(b.xp, coinsOf(b.xp), b.a, key(), [b.id, `Chefe derrotado: ${b.t}`]); }
     });
   }
 };

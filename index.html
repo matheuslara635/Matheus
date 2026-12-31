@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sistema de evolução</title>
-<meta name="claude:search" content="Aplicativo de RPG da vida real em português: a pessoa cumpre missões diárias, semanais e únicas, ganha XP, sobe de nível e de rank, evolui atributos e habilidades próprias e derrota chefes (metas grandes). O Gold mostra um total lido de uma planilha do Google conectada e quanto falta para a meta. Visual de janela de sistema de jogo, azul-escuro com brilho azul. Também conhecido como rastreador de hábitos gamificado, life RPG, habit tracker.">
+<meta name="claude:search" content="Aplicativo de RPG da vida real em português: a pessoa cumpre missões diárias, semanais e únicas, ganha XP, sobe de nível e de rank, vê o histórico do XP ganho, evolui atributos e habilidades próprias e derrota chefes (metas grandes). O Gold mostra um total lido de uma planilha do Google conectada e quanto falta para a meta. Visual de janela de sistema de jogo, azul-escuro com brilho azul. Também conhecido como rastreador de hábitos gamificado, life RPG, habit tracker.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070c18">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -50,6 +50,9 @@ main>header.top{padding:calc(28px + env(safe-area-inset-top,0px)) 0 20px;display
 .bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--aura),var(--pale));transition:width .5s}
 .bar.s{height:5px;margin-top:8px}
 .bar.r i{background:linear-gradient(90deg,#d9304c,var(--red))}
+.lk{color:var(--blue);font-size:15px}
+.day .h{min-height:0;margin-bottom:4px}.day h2::first-letter{text-transform:uppercase}.day .h .num{flex:none;color:var(--pale);white-space:nowrap}
+.day li{padding:10px 0}.day li span:first-child{overflow-wrap:anywhere;line-height:1.35}.day .p{flex:none;color:var(--blue);font-size:15px;white-space:nowrap}
 .stats{display:flex;justify-content:space-between;margin-top:18px;gap:8px}
 .stats div{flex:1}.stats b{display:block;font-size:24px;color:var(--ink)}
 
