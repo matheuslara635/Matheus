@@ -42,10 +42,10 @@ const STEP_XP = 20, BONUS = 50;
 
 const GRADES = [[1, 'Novato'], [3, 'Praticante'], [5, 'Especialista'], [10, 'Mestre'], [20, 'Lenda']];
 const grade = n => GRADES.findLast(g => n >= g[0])[1];
-const skills0 = () => [{ id: 'jj', t: 'Jiu-jitsu', a: 'forca', xp: 0 }];
+const skills0 = () => [['jj', 'Jiu-jitsu', 'forca'], ['en', 'Inglês', 'inteligencia'], ['es', 'Espanhol', 'inteligencia']].map(([id, t, a]) => ({ id, t, a, xp: 0 }));
 
 const seed = () => ({
-  v: 2, at: 0, since: key(), name: 'Matheus', cls: 'Empresário', xp: 0, coins: 0, done: 0, bosses: 0, best: 0,
+  v: 3, at: 0, since: key(), name: 'Matheus', cls: 'Empresário', xp: 0, coins: 0, done: 0, bosses: 0, best: 0,
   attr: Object.fromEntries(Object.keys(ATTR).map(a => [a, 0])),
   quests: [
     ['q1', 'Treinar musculação', 'forca', 50], ['q2', 'Estudar por 30 minutos', 'inteligencia', 40], ['q3', 'Ler 10 páginas', 'inteligencia', 30],
@@ -64,14 +64,14 @@ const norm = r => {
   const s = (x, l = 120) => String(x ?? '').slice(0, l), dt = x => /^\d{4}-\d\d-\d\d$/.test(x) ? x : '';
   const at = a => Object.hasOwn(ATTR, a) ? a : '', arr = x => Array.isArray(x) ? x.filter(o => o && typeof o === 'object') : [];
   const id = x => /^[\w-]{1,40}$/.test(x) ? x : uid();
-  const o = { v: 2, at: n(r.at, 0, 1e15), since: dt(r.since) || key(), name: s(r.name, 30) || 'Jogador', cls: s(r.cls, 30), xp: n(r.xp), coins: n(r.coins, -1e9), done: n(r.done), bosses: n(r.bosses), best: n(r.best), attr: {}, log: {}, ach: {} };
+  const o = { v: 3, at: n(r.at, 0, 1e15), since: dt(r.since) || key(), name: s(r.name, 30) || 'Jogador', cls: s(r.cls, 30), xp: n(r.xp), coins: n(r.coins, -1e9), done: n(r.done), bosses: n(r.bosses), best: n(r.best), attr: {}, log: {}, ach: {} };
   for (const a in ATTR) o.attr[a] = n(r.attr?.[a]);
   o.skills = arr(r.skills).map(h => ({ id: id(h.id), t: s(h.t, 60), a: at(h.a), xp: n(h.xp) }));
-  /* Versão 1: saem as sete habilidades iniciais e entra o jiu-jitsu; as criadas pela pessoa ficam. */
-  if (!(r.v >= 2)) {
-    o.skills = o.skills.filter(h => !/^h[1-7]$/.test(h.id));
-    if (!o.skills.some(h => /^jiu/i.test(h.t))) o.skills.unshift(...skills0());
-  }
+  /* Versão 1: saem as sete habilidades iniciais e entra o jiu-jitsu. Versão 2: entram inglês e espanhol. As criadas pela pessoa ficam. */
+  const ver = Number(r.v) || 1;
+  if (ver < 2) o.skills = o.skills.filter(h => !/^h[1-7]$/.test(h.id));
+  const plain = t => t.trim().normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase();
+  for (const h of skills0()) if (ver < (h.id === 'jj' ? 2 : 3) && !o.skills.some(x => x.id === h.id || plain(x.t) === plain(h.t))) o.skills.push(h);
   const sk = x => o.skills.some(h => h.id === x) ? x : '';
   o.quests = arr(r.quests).map(q => ({ id: id(q.id), t: s(q.t), a: at(q.a), xp: n(q.xp, 5, 500), type: ['daily', 'weekly', 'once'].includes(q.type) ? q.type : 'daily', days: Array.isArray(q.days) ? q.days.filter(d => Number.isInteger(d) && d >= 0 && d < 7) : [], sk: sk(q.sk), p: n(q.p, 0, 99), last: q.award ? dt(q.last) : '', award: q.award && dt(q.last) ? { xp: n(q.award.xp), c: n(q.award.c), a: at(q.award.a), sk: sk(q.award.sk) } : null }));
   o.goals = arr(r.goals).map(b => ({ id: id(b.id), t: s(b.t), a: at(b.a), xp: n(b.xp, 50, 2000), won: dt(b.won), steps: arr(b.steps).map(x => ({ t: s(x.t), d: !!x.d })) }));
@@ -324,7 +324,7 @@ const pick = (n, l, o, v) => field(n, l, `<select id="f-${n}" name="${n}">${o.ma
 const nums = (n, l, v, a, b) => text(n, l, v, `type="number" inputmode="numeric" min="${a}" max="${b}" step="1"`);
 const FORMS = {
   quest(id) {
-    const o = S.quests.find(q => q.id === id), h = skill(id), q = o || { t: h ? `Treinar ${h.t}`.slice(0, 120) : '', a: h ? h.a : Object.hasOwn(ATTR, id) ? id : 'forca', xp: 50, type: 'daily', days: [0, 1, 2, 3, 4, 5, 6], sk: h ? h.id : '' };
+    const o = S.quests.find(q => q.id === id), h = skill(id), q = o || { t: h ? `${h.a === 'inteligencia' ? 'Estudar' : 'Treinar'} ${h.t}`.slice(0, 120) : '', a: h ? h.a : Object.hasOwn(ATTR, id) ? id : 'forca', xp: 50, type: 'daily', days: [0, 1, 2, 3, 4, 5, 6], sk: h ? h.id : '' };
     return { h: o ? 'Editar missão' : 'Nova missão', del: o && 'Excluir', body: text('t', 'O que você vai fazer', q.t) + `<div class="pair">${pick('a', 'Atributo', ATTRS, q.a)}${nums('xp', 'XP (5 a 500)', q.xp, 5, 500)}</div>` + pick('sk', 'Habilidade treinada', [['', 'Nenhuma'], ...S.skills.map(h => [h.id, esc(h.t)])], q.sk) + `<div class="pair">${pick('type', 'Repetição', [['daily', 'Diária'], ['weekly', 'Semanal'], ['once', 'Única']], q.type)}${nums('p', 'Prioridade (1 a 99)', q.p || '', 1, 99).replace(' required', ' placeholder="Sem número"')}</div>` + `<div id="dw"><p class="soft" style="margin-top:14px">Dias da semana</p><div class="days">${DAYS.map((d, i) => `<label><input type="checkbox" id="f-d${i}" name="days" value="${i}" aria-label="${DAYN[i]}" ${q.days.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div></div>`,
       save(f) {
         const days = f.getAll('days').map(Number), type = f.get('type');
