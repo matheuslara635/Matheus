@@ -78,6 +78,8 @@ main>header.top{padding:calc(28px + env(safe-area-inset-top,0px)) 0 20px;display
 .chk{flex:1;display:flex;align-items:center;gap:13px;text-align:left;padding:11px 0;min-height:58px}
 .chk .o{width:28px;height:28px;border-radius:50%;border:2px solid #5a6b8c;flex:none;display:grid;place-items:center}
 .chk .o svg{width:18px;height:18px;stroke-width:3;opacity:0;color:#071022}
+.chk .o b.num{width:20px;height:20px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:13px;color:var(--pale);text-decoration:none}
+.chk[aria-checked=mixed] .o{border-color:transparent}
 .chk[aria-checked=true] .o{background:var(--aura);border-color:var(--aura);box-shadow:0 0 14px var(--aura)}
 .chk[aria-checked=true] .o svg{opacity:1}
 .chk[aria-checked=true] .t b{color:var(--soft);text-decoration:line-through}
