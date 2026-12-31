@@ -3,7 +3,7 @@ App no geral
 
 ## Sistema de evolução
 
-RPG da vida real: missões dão XP e moedas, seis atributos evoluem, chefes são metas grandes e a loja troca moedas por recompensas.
+RPG da vida real: missões dão XP e moedas, dois atributos evoluem, chefes são metas grandes e a loja troca moedas por recompensas.
 
 HTML, CSS e JavaScript puros, sem etapa de build.
 
