@@ -16,6 +16,8 @@ const PATHS = {
   velocidade: '<path d="M13 2 4.500 13.500H11L10 22l9-12h-6.500z"/>',
   menos: '<path d="M6 12h12"/>',
   sorte: '<path d="M12 11C9 9 6 7.500 7.500 5S12 5 12 7c0-2 3-4.500 4.500-2S15 9 12 11zM12 11c-3 2-6 3.500-4.500 6S12 17 12 15c0 2 3 4.500 4.500 2S15 13 12 11zM12 15c0 3 .500 5 2.500 7"/>',
+  esq: '<path d="M15 5l-7 7 7 7"/>',
+  dir: '<path d="M9 5l7 7-7 7"/>',
   volta: '<path d="M20 12a8 8 0 1 1-2.500-5.800M20 3.500V8h-4.500"/>',
   olho: '<path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   status: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3.500-7.500 8-7.500s8 2.500 8 7.500"/>',
@@ -86,8 +88,8 @@ const norm = r => {
     const l = arr(q.awards || [q.award]).slice(0, 20).map(w => ({ xp: n(w.xp), c: n(w.c), a: at(w.a), sk: sk(w.sk) }));
     return l.length && dt(q.last) ? { last: q.last, awards: l } : { last: '', awards: [] };
   };
-  o.quests = arr(r.quests).map(q => ({ id: id(q.id), t: s(q.t), a: at(q.a), xp: n(q.xp, 5, 500), type: ['daily', 'weekly', 'monthly', 'once'].includes(q.type) ? q.type : 'daily', days: Array.isArray(q.days) ? q.days.filter(d => Number.isInteger(d) && d >= 0 && d < 7) : [], sk: sk(q.sk), p: n(q.p, 0, 99), rep: n(q.rep, 1, 20), ...done(q) }));
-  o.goals = arr(r.goals).map(b => ({ id: id(b.id), t: s(b.t), a: at(b.a), xp: n(b.xp, 50, 2000), won: dt(b.won), steps: arr(b.steps).map(x => ({ t: s(x.t), d: !!x.d })) }));
+  o.quests = arr(r.quests).map(q => ({ id: id(q.id), t: s(q.t), a: at(q.a), xp: n(q.xp, 5, 500), type: ['daily', 'weekly', 'monthly', 'once'].includes(q.type) ? q.type : 'daily', days: Array.isArray(q.days) ? q.days.filter(d => Number.isInteger(d) && d >= 0 && d < 7) : [], sk: sk(q.sk), p: n(q.p, 0, 99), rep: n(q.rep, 1, 20), date: dt(q.date), ...done(q) }));
+  o.goals = arr(r.goals).map(b => ({ id: id(b.id), t: s(b.t), a: at(b.a), xp: n(b.xp, 50, 2000), won: dt(b.won), award: b.award ? { xp: n(b.award.xp), a: at(b.award.a) } : null, steps: arr(b.steps).map(x => ({ t: s(x.t), d: !!x.d })) }));
   /* A loja saiu do app; moedas, recompensas e resgates continuam guardados. */
   o.rewards = arr(r.rewards).map(x => ({ id: id(x.id), t: s(x.t), c: n(x.c, 1, 1e6) }));
   o.bought = arr(r.bought).slice(0, 30).map(x => ({ t: s(x.t), c: n(x.c), d: dt(x.d) || key() }));
@@ -179,13 +181,27 @@ const level = (xp, base, inc) => { let n = 1, need = base; while (xp >= need) { 
 const lvl = () => level(S.xp, 500, 100), attr = id => S.attrs.find(a => a.id === id), attrOpts = () => [['', 'Nenhum'], ...S.attrs.map(a => [a.id, esc(a.t)])], slvl = h => level(h.xp, 100, 50), skill = id => S.skills.find(h => h.id === id);
 const rank = n => RANKS.findLast(r => n >= r[1]);
 const coinsOf = xp => Math.round(xp / 5);
-const due = (q, k) => q.type === 'daily' && q.days.includes(parse(k).getDay());
+const due = (q, k) => q.type === 'daily' && k >= (q.date || '') && q.days.includes(parse(k).getDay());
+/* A data é o dia da missão única, o primeiro dia das que se repetem e o início da diária. */
+const inMonth = (ym, date) => { const [y, m] = ym.split('-'); return `${ym}-${p2(Math.min(+date.slice(8), new Date(+y, +m, 0).getDate()))}`; };
+const falls = (q, d) => q.type === 'daily' ? due(q, d) : !!q.date && d >= q.date && (q.type === 'once' ? d === q.date : q.type === 'weekly' ? parse(d).getDay() === parse(q.date).getDay() : d === inMonth(d.slice(0, 7), q.date));
+const target = q => {
+  if (!q.date || q.type === 'daily') return '';
+  const k = key(), d = q.type === 'weekly' ? shift(monday(k), (parse(q.date).getDay() + 6) % 7) : q.type === 'monthly' ? inMonth(k.slice(0, 7), q.date) : q.date;
+  return d < q.date ? q.date : d;
+};
+const dayName = d => { const k = key(); return d === k ? 'hoje' : d === shift(k, 1) ? 'amanhã' : parse(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', ...(d.slice(0, 4) === k.slice(0, 4) ? {} : { year: 'numeric' }) }); };
+const dateTag = q => {
+  if (q.type === 'daily') return q.date > key() ? `<small>Começa ${dayName(q.date)}</small>` : '';
+  const d = target(q); if (!d) return '';
+  return d < key() && !isDone(q) ? `<small class="late">Atrasada, era ${dayName(d)}</small>` : `<small>Data: ${dayName(d)}</small>`;
+};
 const SAME = { daily: d => d === key(), weekly: d => monday(d) === monday(key()), monthly: d => d.slice(0, 7) === key().slice(0, 7), once: () => true };
 const count = q => q.last && SAME[q.type](q.last) ? q.awards.length : 0;
 const times = q => q.type === 'daily' ? q.rep || 1 : 1;
 const isDone = q => count(q) >= times(q);
-/* Prioridade 1 vem primeiro; sem número (0) vai para o fim; empate mantém a ordem de criação. */
-const byPrio = a => [...a].sort((x, y) => (x.p || 100) - (y.p || 100));
+/* Prioridade 1 vem primeiro; sem número (0) vai para o fim; no empate vale a data e depois a ordem de criação. */
+const byPrio = a => [...a].sort((x, y) => (x.p || 100) - (y.p || 100) || (target(x) || '9').localeCompare(target(y) || '9'));
 const prio = q => q.p ? `<span class="pr num" aria-label="Prioridade ${q.p}">${q.p}</span>` : '';
 const today = () => byPrio(S.quests.filter(q => due(q, key())));
 const day = k => S.log[k] ||= { n: 0, g: 0, xp: 0, b: 0 };
@@ -285,14 +301,27 @@ const more = (a, v, t) => `<button class="ic" ${act(a, v)} aria-label="Editar ${
 const when = q => (times(q) > 1 ? `${times(q)}x por dia · ` : '') + ( q.type === 'weekly' ? 'Semanal' : q.type === 'monthly' ? 'Mensal' : q.type === 'once' ? 'Única' : q.days.length === 7 ? 'Todos os dias' : q.days.map(d => DAYN[d].slice(0, 3)).join(', '));
 const quest = (q, full) => {
   const c = count(q), n = times(q), part = c > 0 && c < n;
-  return `<li><button class="chk" role="checkbox" aria-checked="${part ? 'mixed' : c >= n}" ${act('toggle', q.id)}><span class="o"${part ? ` style="background:conic-gradient(var(--aura) ${c / n * 100}%,transparent 0)"` : ''}>${part ? `<b class="num">${c}</b>` : ico('ok')}</span>${prio(q)}<span class="t"><b>${esc(q.t)}</b>${n > 1 ? `<small>${Math.min(c, n)} de ${n} vezes hoje</small>` : ''}${full ? `<small>${[attr(q.a)?.t, skill(q.sk)?.t, when(q)].filter(Boolean).map(esc).join(' · ')}</small>` : ''}</span><span class="p">+${q.xp} XP</span></button>${part ? `<button class="ic" ${act('less', q.id)} aria-label="Tirar uma vez de ${esc(q.t)}">${ico('menos')}</button>` : ''}${more('quest', q.id, q.t)}</li>`;
+  return `<li><button class="chk" role="checkbox" aria-checked="${part ? 'mixed' : c >= n}" ${act('toggle', q.id)}><span class="o"${part ? ` style="background:conic-gradient(var(--aura) ${c / n * 100}%,transparent 0)"` : ''}>${part ? `<b class="num">${c}</b>` : ico('ok')}</span>${prio(q)}<span class="t"><b>${esc(q.t)}</b>${n > 1 ? `<small>${Math.min(c, n)} de ${n} vezes hoje</small>` : ''}${dateTag(q)}${full ? `<small>${[attr(q.a)?.t, skill(q.sk)?.t, when(q)].filter(Boolean).map(esc).join(' · ')}</small>` : ''}</span><span class="p">+${q.xp} XP</span></button>${part ? `<button class="ic" ${act('less', q.id)} aria-label="Tirar uma vez de ${esc(q.t)}">${ico('menos')}</button>` : ''}${more('quest', q.id, q.t)}</li>`;
 };
+const still = (q, tag) => `<li><span class="chk">${prio(q)}<span class="t"><b>${esc(q.t)}</b>${tag ? dateTag(q) : ''}<small>${[attr(q.a)?.t, when(q)].filter(Boolean).map(esc).join(' · ')}</small></span><span class="p">+${q.xp} XP</span></span>${more('quest', q.id, q.t)}</li>`;
 const list = (a, full, none) => a.length ? `<ul class="list">${a.map(q => quest(q, full)).join('')}</ul>` : `<p class="empty">${none}</p>`;
 const top = (t, r = '') => `<header class="top"><h1>${t}</h1>${r}</header>`;
 
+const cal = { on: false, ym: key().slice(0, 7), sel: key() };
+const calendar = () => {
+  const [y, m] = cal.ym.split('-').map(Number), k = key(), n = new Date(y, m, 0).getDate(), pad = new Date(y, m - 1, 1).getDay();
+  const dated = S.quests.filter(q => q.type !== 'daily'), on = byPrio(S.quests.filter(q => falls(q, cal.sel)));
+  const cells = Array.from({ length: n }, (_, i) => {
+    const d = `${cal.ym}-${p2(i + 1)}`, c = dated.filter(q => falls(q, d)).length;
+    return `<button ${act('pickday', d)} ${i ? '' : `style="grid-column:${pad + 1}"`} class="${d === k ? 'now' : ''}" aria-pressed="${d === cal.sel}" aria-label="${parse(d).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}${c ? `, ${c} com data` : ''}">${i + 1}<i>${'<s></s>'.repeat(Math.min(3, c))}</i></button>`;
+  }).join('');
+  return `<div class="two"><section><div class="row"><button class="ic" ${act('month', -1)} aria-label="Mês anterior">${ico('esq')}</button><h2 class="cap">${new Date(y, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</h2><button class="ic" ${act('month', 1)} aria-label="Próximo mês">${ico('dir')}</button></div>
+<div class="cal"><div>${DAYS.map(d => `<span>${d}</span>`).join('')}</div><div>${cells}</div></div></section>
+<section><div class="h row"><h2 class="cap">${parse(cal.sel).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</h2><button class="btn g" ${act('quest', cal.sel)}>Marcar</button></div>${on.length ? `<ul class="list">${on.map(q => still(q)).join('')}</ul>` : '<p class="empty">Nada marcado para este dia.</p>'}</section></div>`;
+};
 const SCREENS = {
   status() {
-    const l = lvl(), r = rank(l.n), t = today(), d = t.filter(isDone).length, w = byPrio(S.quests.filter(q => q.type !== 'daily' && !isDone(q))), st = streak();
+    const l = lvl(), r = rank(l.n), t = today(), d = t.filter(isDone).length, w = byPrio(S.quests.filter(q => q.type !== 'daily' && !isDone(q) && target(q) <= shift(key(), 7))), st = streak();
     return `<div class="hero">${gate()}<div class="who"><div><h1>${esc(S.name)}</h1><p class="cls">${S.cls ? `Classe: ${esc(S.cls)}<br>` : ''}Rank ${r[0]}, ${r[3]}</p></div><div class="lv"><small>Nível</small><b class="num">${p2(l.n)}</b></div></div></div>
 <div class="two"><div><div class="xp"><div><span class="soft">Experiência</span><span class="num">${l.cur} / ${l.need} XP</span></div><div class="bar" role="progressbar" aria-label="Experiência" aria-valuenow="${Math.round(l.pc)}"><i style="width:${l.pc}%"></i></div><button class="lk" ${act('go', 'historico')}>Ver histórico de XP</button></div>
 <div class="stats"><div><b class="num">${st} ${st === 1 ? 'dia' : 'dias'}</b><small>de sequência</small></div><div><b class="num">${S.bosses}</b><small>chefes vencidos</small></div></div>
@@ -305,15 +334,17 @@ ${w.length ? `<section class="sec"><div class="h"><h2>Outras missões</h2></div>
   },
   missoes() {
     const by = t => byPrio(S.quests.filter(q => q.type === t));
-    return top('Missões', `<button class="btn" ${act('quest')}>Nova missão</button>`) + `<div class="two"><section><h2>Diárias</h2>${(() => {
+    const head = top('Missões', `<button class="btn" ${act('quest')}>Nova missão</button>`) + `<div class="tabs">${[['', 'Lista'], ['1', 'Calendário']].map(([v, t]) => `<button ${act('cal', v)} aria-pressed="${!!v === cal.on}">${t}</button>`).join('')}</div>`;
+    if (cal.on) return head + calendar();
+    return head + `<div class="two"><section><h2>Diárias</h2>${(() => {
       const on = by('daily').filter(q => due(q, key())), off = by('daily').filter(q => !due(q, key()));
-      return list(on, true, 'Nenhuma missão diária para hoje.') + (off.length ? `<p class="soft sec">Não são para hoje</p><ul class="list">${off.map(q => `<li><span class="chk">${prio(q)}<span class="t"><b>${esc(q.t)}</b><small>${[attr(q.a)?.t, when(q)].filter(Boolean).map(esc).join(' · ')}</small></span><span class="p">+${q.xp} XP</span></span>${more('quest', q.id, q.t)}</li>`).join('')}</ul>` : '');
+      return list(on, true, 'Nenhuma missão diária para hoje.') + (off.length ? `<p class="soft sec">Não são para hoje</p><ul class="list">${off.map(q => still(q, true)).join('')}</ul>` : '');
     })()}</section><div><section><h2>Semanais</h2>${list(by('weekly'), true, 'Nenhuma missão semanal.')}</section><section class="sec"><h2>Mensais</h2>${list(by('monthly'), true, 'O que você faz uma vez por mês, como revisar as metas.')}</section><section class="sec"><h2>Únicas</h2>${list(by('once'), true, 'Tarefas que acontecem uma vez só, como fechar um contrato.')}</section></div></div>`;
   },
   chefes() {
     const c = (b, i) => { const d = b.steps.filter(s => s.d).length, n = b.steps.length, hp = Math.round((n - d) / n * 100) || 0; return `<article class="boss ${b.won ? 'w' : ''}">${beast(i)}<div class="b"><div class="row"><h3>${esc(b.t)}</h3>${more('goal', b.id, b.t)}</div>
 <div class="hp soft"><span>${b.won ? `Derrotado em ${parse(b.won).toLocaleDateString('pt-BR')}` : `Vida ${hp}%`}</span><span>${b.a ? `${esc(attr(b.a).t)} · ` : ''}+${b.xp} XP</span></div><div class="bar r"><i style="width:${b.won ? 0 : hp}%"></i></div>
-${b.won ? '' : `<ul class="list">${b.steps.map((s, j) => `<li><button class="chk" role="checkbox" aria-checked="${s.d}" ${act('hit', b.id + ':' + j)}><span class="o">${ico('ok')}</span><span class="t"><b>${esc(s.t)}</b></span><span class="p">+${STEP_XP} XP</span></button></li>`).join('')}</ul>`}</div></article>`; };
+${b.won ? `<button class="btn g" style="margin:14px 0 8px" ${act('revive', b.id)}>Desfazer vitória</button>` : `<ul class="list">${b.steps.map((s, j) => `<li><button class="chk" role="checkbox" aria-checked="${s.d}" ${act('hit', b.id + ':' + j)}><span class="o">${ico('ok')}</span><span class="t"><b>${esc(s.t)}</b></span><span class="p">+${STEP_XP} XP</span></button></li>`).join('')}</ul>`}</div></article>`; };
     const all = S.goals.map((b, i) => [b, i]), live = all.filter(x => !x[0].won), won = all.filter(x => x[0].won);
     return top('Chefes', `<button class="btn" ${act('goal')}>Novo chefe</button>`) + `<p class="soft" style="margin-bottom:18px">Cada chefe é uma meta grande. Cada etapa concluída tira vida dele.</p><div class="two">${live.map(x => c(...x)).join('') || '<p class="empty">Nenhum chefe ativo. Invoque sua próxima meta grande.</p>'}</div>${won.length ? `<section class="sec"><div class="h"><h2>Derrotados</h2></div><div class="two">${won.map(x => c(...x)).join('')}</div></section>` : ''}`;
   },
@@ -358,12 +389,12 @@ const pick = (n, l, o, v) => field(n, l, `<select id="f-${n}" name="${n}">${o.ma
 const nums = (n, l, v, a, b) => text(n, l, v, `type="number" inputmode="numeric" min="${a}" max="${b}" step="1"`);
 const FORMS = {
   quest(id) {
-    const o = S.quests.find(q => q.id === id), h = skill(id), q = o || { t: h ? `${h.a === 'inteligencia' ? 'Estudar' : 'Treinar'} ${h.t}`.slice(0, 120) : '', a: h ? h.a : attr(id) ? id : S.attrs[0]?.id || '', xp: 50, type: 'daily', days: [0, 1, 2, 3, 4, 5, 6], sk: h ? h.id : '' };
-    return { h: o ? 'Editar missão' : 'Nova missão', del: o && 'Excluir', body: text('t', 'O que você vai fazer', q.t) + `<div class="pair">${pick('a', 'Atributo', attrOpts(), q.a)}${nums('xp', 'XP (5 a 500)', q.xp, 5, 500)}</div>` + pick('sk', 'Habilidade treinada', [['', 'Nenhuma'], ...S.skills.map(h => [h.id, esc(h.t)])], q.sk) + `<div class="pair">${pick('type', 'Repetição', [['daily', 'Diária'], ['weekly', 'Semanal'], ['monthly', 'Mensal'], ['once', 'Única']], q.type)}${nums('p', 'Prioridade (1 a 99)', q.p || '', 1, 99).replace(' required', ' placeholder="Sem número"')}</div>` + `<div id="dw"><p class="soft" style="margin-top:14px">Dias da semana</p><div class="days">${DAYS.map((d, i) => `<label><input type="checkbox" id="f-d${i}" name="days" value="${i}" aria-label="${DAYN[i]}" ${q.days.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div>${nums('rep', 'Vezes por dia (cada vez dá o XP da missão)', q.rep || 1, 1, 20)}</div>`,
+    const o = S.quests.find(q => q.id === id), h = skill(id), day0 = /^\d{4}-\d\d-\d\d$/.test(id) ? id : '', q = o || { date: day0, t: h ? `${h.a === 'inteligencia' ? 'Estudar' : 'Treinar'} ${h.t}`.slice(0, 120) : '', a: h ? h.a : attr(id) ? id : S.attrs[0]?.id || '', xp: 50, type: day0 ? 'once' : 'daily', days: [0, 1, 2, 3, 4, 5, 6], sk: h ? h.id : '' };
+    return { h: o ? 'Editar missão' : 'Nova missão', del: o && 'Excluir', body: text('t', 'O que você vai fazer', q.t) + `<div class="pair">${pick('a', 'Atributo', attrOpts(), q.a)}${nums('xp', 'XP (5 a 500)', q.xp, 5, 500)}</div>` + pick('sk', 'Habilidade treinada', [['', 'Nenhuma'], ...S.skills.map(h => [h.id, esc(h.t)])], q.sk) + `<div class="pair">${pick('type', 'Repetição', [['daily', 'Diária'], ['weekly', 'Semanal'], ['monthly', 'Mensal'], ['once', 'Única']], q.type)}${nums('p', 'Prioridade (1 a 99)', q.p || '', 1, 99).replace(' required', ' placeholder="Sem número"')}</div>` + field('date', 'Data (opcional)', `<input type="date" id="f-date" name="date" value="${q.date || ''}" min="2020-01-01" max="2099-12-31">`) + '<p class="soft" id="dh" style="margin-top:5px"></p>' + `<div id="dw"><p class="soft" style="margin-top:14px">Dias da semana</p><div class="days">${DAYS.map((d, i) => `<label><input type="checkbox" id="f-d${i}" name="days" value="${i}" aria-label="${DAYN[i]}" ${q.days.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div>${nums('rep', 'Vezes por dia (cada vez dá o XP da missão)', q.rep || 1, 1, 20)}</div>`,
       save(f) {
         const days = f.getAll('days').map(Number), type = f.get('type');
         if (type === 'daily' && !days.length) return 'Escolha pelo menos um dia da semana.';
-        const n = { t: f.get('t').trim(), a: f.get('a'), xp: +f.get('xp'), type, days, sk: f.get('sk'), p: +f.get('p') || 0, rep: +f.get('rep') || q.rep || 1 };
+        const n = { t: f.get('t').trim(), a: f.get('a'), xp: +f.get('xp'), type, days, sk: f.get('sk'), p: +f.get('p') || 0, rep: +f.get('rep') || q.rep || 1, date: f.get('date') || '' };
         change(o ? 'Missão atualizada' : 'Missão criada', () => { const x = S.quests.find(q => q.id === id); x ? Object.assign(x, n) : S.quests.push({ id: uid(), last: '', awards: [], ...n }); });
       }, rm: () => change('Missão excluída', () => { S.quests = S.quests.filter(q => q.id !== id); }) };
   },
@@ -403,7 +434,7 @@ const FORMS = {
 const open = (k, v) => {
   const f = FORMS[k](v), d = $('ed'); editing = [k, v];
   d.innerHTML = `<form id="ef"><h2 id="edh">${f.h}</h2>${f.body}<p id="er" role="alert" style="color:var(--red);margin-top:10px"></p><div class="act">${f.del ? `<button type="button" class="btn d" id="rm">${f.del}</button>` : ''}<button type="button" class="btn g" id="cx">Fechar</button><button class="btn">${f.ok || 'Salvar'}</button></div></form>`;
-  const ty = $('f-type'); if (ty) (ty.onchange = () => { $('f-rep').disabled = $('dw').hidden = ty.value !== 'daily'; })();
+  const ty = $('f-type'); if (ty) (ty.onchange = () => { $('f-rep').disabled = $('dw').hidden = ty.value !== 'daily'; $('dh').textContent = { daily: 'A missão começa a aparecer nesta data.', weekly: 'Repete toda semana neste mesmo dia.', monthly: 'Repete todo mês neste mesmo dia.', once: 'O dia em que você quer fazer.' }[ty.value]; })();
   $('cx').onclick = () => d.close();
   if ($('rm')) $('rm').onclick = () => { d.close(); f.rm(); };
   if ($('nq')) $('nq').onclick = () => open('quest', v);
@@ -440,6 +471,19 @@ const mark = (q, undoing) => {
 };
 const DO = {
   go(v) { view = v; shownDays = 30; render(); scrollTo(0, 0); },
+  cal(v) { cal.on = !!v; render(); },
+  pickday(d) { cal.sel = d; render(); },
+  month(n) { const [y, m] = cal.ym.split('-'); cal.ym = key(new Date(+y, m - 1 + +n, 1)).slice(0, 7); cal.sel = cal.ym === key().slice(0, 7) ? key() : `${cal.ym}-01`; render(); },
+  revive(id) {
+    const b = S.goals.find(x => x.id === id), w = b.award || { xp: S.hist.find(x => x.r === id)?.xp ?? b.xp, a: b.a };
+    const ref = s => `${b.id}:${s.t}`.slice(0, 60), last = S.hist.find(x => b.steps.some(s => ref(s) === x.r));
+    const s = b.steps.find(s => last && ref(s) === last.r) || b.steps.at(-1);
+    change(`Vitória desfeita: -${w.xp + STEP_XP} XP`, () => {
+      gain(w.xp, coinsOf(w.xp), w.a, b.won, [b.id], -1);
+      gain(STEP_XP, coinsOf(STEP_XP), w.a, b.won, [ref(s)], -1);
+      s.d = false; b.won = ''; b.award = null; S.bosses = Math.max(0, S.bosses - 1);
+    });
+  },
   days() { shownDays += 30; render(); },
   gold() { gbusy = true; gmsg = ''; render(); mcp.callTool(...ask(), { cache: { refresh: true } }).then(goldRead, goldFail); },
   hide() { S.hide = !S.hide; S.at = Math.max(Date.now(), S.at + 1); undo = null; $('toast').hidden = true; keep(); push(); render(); },
@@ -449,7 +493,7 @@ const DO = {
     const [id, j] = v.split(':'), b = S.goals.find(x => x.id === id), s = b.steps[j], win = !s.d && b.steps.filter(x => !x.d).length === 1;
     change(win ? `Chefe derrotado! +${b.xp + STEP_XP} XP` : s.d ? 'Etapa desmarcada' : `Golpe certeiro! +${STEP_XP} XP`, () => {
       gain(STEP_XP, coinsOf(STEP_XP), b.a, key(), [`${b.id}:${s.t}`.slice(0, 60), `${s.t} (${b.t})`], s.d ? -1 : 1); s.d = !s.d;
-      if (win) { b.won = key(); S.bosses++; gain(b.xp, coinsOf(b.xp), b.a, key(), [b.id, `Chefe derrotado: ${b.t}`]); }
+      if (win) { b.won = key(); b.award = { xp: b.xp, a: b.a }; S.bosses++; gain(b.xp, coinsOf(b.xp), b.a, key(), [b.id, `Chefe derrotado: ${b.t}`]); }
     });
   }
 };
