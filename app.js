@@ -13,6 +13,7 @@ const monday = k => shift(k, -((parse(k).getDay() + 6) % 7));
 const PATHS = {
   forca: '<path d="M8 12h8M5 7h3v10H5zM16 7h3v10h-3zM2.5 10v4M21.5 10v4"/>',
   inteligencia: '<path d="M12 5a3 3 0 0 0-5.8-.9A3.5 3.5 0 0 0 4 10a3.6 3.6 0 0 0 1 6 3.5 3.5 0 0 0 7 1.5zM12 5a3 3 0 0 1 5.8-.9A3.5 3.5 0 0 1 20 10a3.6 3.6 0 0 1-1 6 3.5 3.5 0 0 1-7 1.5zM8.5 9.5c1 0 2 .6 2 2M15.5 9.5c-1 0-2 .6-2 2"/>',
+  velocidade: '<path d="M13 2 4.500 13.500H11L10 22l9-12h-6.500z"/>',
   volta: '<path d="M20 12a8 8 0 1 1-2.500-5.800M20 3.500V8h-4.500"/>',
   olho: '<path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   status: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3.500-7.500 8-7.500s8 2.500 8 7.500"/>',
@@ -26,7 +27,7 @@ const PATHS = {
   hex: '<path d="M12 1.500l9 5.200v10.600l-9 5.200-9-5.200V6.700z"/><path d="M12 7l1.500 3.300 3.500.400-2.600 2.400.700 3.500L12 14.900 8.900 16.600l.700-3.500L7 10.700l3.500-.400z"/>'
 };
 const ico = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${PATHS[n]}</svg>`;
-const ATTR = { forca: 'Força', inteligencia: 'Inteligência' };
+const ATTR = { forca: 'Força', inteligencia: 'Inteligência', velocidade: 'Velocidade' };
 const ATTRS = [['', 'Nenhum'], ...Object.entries(ATTR)];
 const RANKS = [['E', 1, '#4d8dff', 'Iniciante'], ['D', 5, '#35c3ea', 'Aprendiz'], ['C', 10, '#3fd6b0', 'Veterano'], ['B', 20, '#a58bff', 'Elite'], ['A', 35, '#ff7ab0', 'Mestre'], ['S', 50, '#ffcf5c', 'Lendário']];
 const VIEWS = { status: 'Status', missoes: 'Missões', chefes: 'Chefes', loja: 'Loja', perfil: 'Perfil' };
